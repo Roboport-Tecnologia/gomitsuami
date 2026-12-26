@@ -42,5 +42,7 @@ proposal. Don't guess and don't patch around it. List it in
   API says it's the last. Structs C reads that point to others are an Arena's.
 - This is a public library: it has no dependencies but the standard library's.
 - macOS and Windows are the user's to test.
-- Commits: imperative, plain subjects. Tags are signed. Ask before pushing.
+- Commits: imperative, plain subjects. Tags are signed. The
+  user lets tested fixes go to `main` while the macOS and Windows runs go on
+  (2026-12-26); ask before pushing anything else.
 - Short, plain sentences that say why.
