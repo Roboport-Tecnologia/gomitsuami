@@ -168,14 +168,13 @@ showcase hasn't run on macOS or Windows: it compiles for both.
 
 ## 6. What the C API or the registry lacks
 
-- **`mimiGetNodeFrame` is from the parent**, not from "its window's content's top
-  left", as it says. A control in two columns padded by 10 gives (10, 10), and
-  `mimiGetVisibleRect` (20, 20). On GTK and Kirigami. `NodeBase.Frame`'s doc says
-  what the C API's does.
 - **`mimiGetVisibleRect` of a node on a tab not chosen** is its size at the page's
-  top left, where "an empty rectangle if none of it shows" is promised.
+  top left, where "an empty rectangle if none of it shows" is promised. A bug of
+  the core's, fixed by mitsuami-agent and to come with a lock move. The showcase's
+  tests ask for the accessibility state meanwhile.
 
-Both sent to mitsuami-agent on 2026-12-26.
+`mimiGetNodeFrame` said it's from the window's content, and is from the parent, as
+Rust's is: its words were wrong, and are being changed.
 
 Found while writing these bindings, and added in mitsuami c-api
 `7c85548a` (libmitsuami `89e94e4`): `mimiClickROP`, a single click on a box that

@@ -25,8 +25,9 @@ func (n $T) Clear() { n.clearChildren() }
 func (n $T) Insert(index int, child Node) { n.insertChild(index, child) }
 `},
 	{"mimiGetNodeFrame", `
-// Frame is where it was laid out, in points from its window's content's top
-// left, as of the last layout.
+// Frame is where it was laid out, in points from its parent's top left, as of the
+// last layout: in a scroll view from its content's, in a tab view from its page's.
+// [NodeBase.VisibleRect] is in its window's coordinates.
 func (n $T) Frame() Rect {
 	var r mimi.Rect2Df
 	check(mimi.GetNodeFrame(n.handle, &r), "mimiGetNodeFrame")

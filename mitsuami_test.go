@@ -120,6 +120,7 @@ type labelled struct {
 }
 
 func TestTree(t *testing.T) {
+	framed := false
 	mt.Run(t, mt.Options{}, func() {
 		a, b := mi.NewText("a"), mi.NewText("b")
 		own := &labelled{field: mi.NewTextInput("")}
@@ -155,10 +156,19 @@ func TestTree(t *testing.T) {
 		scroll := mi.NewScrollView(mi.NewText("in"))
 		column.Add(scroll)
 		equal(t, "a scroll view's child", scroll.Children()[0].Base().Parent(), mi.Node(scroll.Content()))
+		inner := mi.NewText("inner")
+		column.Add(mi.Lay(mi.NewColumn(mi.Lay(mi.NewColumn(inner), mi.Layout{Padding: mi.Points(10)})), mi.Layout{Padding: mi.Points(10)}))
+		mi.After(50*time.Millisecond, func() {
+			// Its frame is its parent's, and what shows of it its window's.
+			frame, visible := inner.Frame(), inner.VisibleRect()
+			equal(t, "frame", mi.Point{X: frame.X, Y: frame.Y}, mi.Point{X: 10, Y: 10})
+			equal(t, "visible from", visible.X, 20)
+			framed = true
+		})
 		if r := refused(func() { column.Add(nil) }); r == nil {
 			t.Error("a nil child was taken")
 		}
-	}, func(ui *mt.UI) { ui.Do(func() {}) })
+	}, func(ui *mt.UI) { ui.Until("the frame", func() bool { return framed }) })
 }
 
 func TestEvents(t *testing.T) {
