@@ -189,6 +189,19 @@ A platform option that's refused fails its page's test. That says nothing of a
 name Qt's objects haven't, which Qt takes as a new property. Win32 has no options:
 Windows' are WinUI's.
 
+### 5.3 Shipping
+
+`cmd/mitsuami-bundle` puts a libmitsuami release where `mimi.Load` looks: Go has no
+step of an install or a build that could. It's a command, not files in the module:
+everyone would download every platform's library. It reads `.tar.xz` by the `xz` program, as Go's library can't and the module has
+no dependencies. An archive can't write outside its folder nor have a file from
+outside it shipped.
+
+`TestShipped` ships its own program with a real release, moves the folder and runs it:
+the library and extras must come from there. It needs `MITSUAMI_RELEASE`, the release's
+file. It passed on 2026-12-26 on GTK and Kirigami, with one made from libmitsuami
+`7ec8914`.
+
 ## 6. What the C API or the registry lacks
 
 On WinUI, `mimiPressKeyROP` refuses a menu bar's shortcut as unsupported, so a test
@@ -206,9 +219,9 @@ hears clicks, and which menu each `BUILDS_*` property builds (`target=`).
 
 ## 7. Left
 
-- The showcase on macOS and Windows.
 - Embedded mode (`mimiPumpEvents`), for a host with a loop of its own. The raw
   layer has it.
 - Rendering on a GPU surface on macOS and Windows.
-- How an app ships libmitsuami with it.
+- `mitsuami-bundle` for macOS and Windows, and downloading the release by a checksum
+  kept here, once libmitsuami publishes them.
 - An app's own extension: the generator reads only `registry/`.

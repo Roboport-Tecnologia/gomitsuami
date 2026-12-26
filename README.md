@@ -63,6 +63,31 @@ Win32, which lacks a few controls, trees and native views don't work yet.
   `Frameworks`), else the system's.
 - 64-bit targets only.
 
+## Shipping an app
+
+`go build` makes the program and nothing else, so libmitsuami is to be put beside it.
+On Linux, `mitsuami-bundle` does that, from a libmitsuami release or its folder:
+
+```sh
+go build -o dist/myapp/bin/myapp .
+go run github.com/Roboport-Tecnologia/gomitsuami/cmd/mitsuami-bundle \
+    libmitsuami-1.0.0-linux-x86_64.tar.xz dist/myapp
+```
+
+`dist/myapp` then runs from wherever it's put. It has the library and extras' plug-in
+in `lib/`, and in `share/licenses/mitsuami/` the licences to ship with them.
+`-extras=false` leaves the plug-in out.
+
+- libmitsuami has no releases to download yet: its `packaging/release-linux.sh`
+  makes one. Don't ship a library built on your own system, which may not load on an
+  older one.
+- GTK 4 and libadwaita, or Qt 6.8 or newer with Kirigami, are the user's system's.
+- The program itself needs a glibc as new as what it was built with asks for, as any
+  that uses cgo does: build it on the oldest system you support.
+
+For macOS and Windows there's no such command yet: put the library where
+Requirements says.
+
 ## Developing
 
 Build libmitsuami with both of Linux's toolkits, in a checkout of it:
