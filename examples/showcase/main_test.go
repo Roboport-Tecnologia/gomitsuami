@@ -93,8 +93,7 @@ func TestEveryPageUsed(t *testing.T) {
 						s, off := n.(interface{ Enabled() bool })
 						usable = !b.Destroyed() && b.VisibleRect().Height > 0 && (!off || s.Enabled())
 					})
-					// One on a tab not chosen isn't shown, though it has a visible rect.
-					if usable && ui.Element(n).State().Has(mi.A11yStateShown) {
+					if usable {
 						act(ui.Element(n))
 						ui.Do(func() {}) // Its events, before the next.
 						used++

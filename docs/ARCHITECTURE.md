@@ -107,7 +107,7 @@ is a `cgo.Handle` to the Go function. Those without a userData (a plug-in's
 `mitsuamitest` gives each test's app the main goroutine and the test its own, so
 `t.Fatal` never unwinds a callback. Finding waits, so there are no sleeps.
 
-Run on 2026-12-26 on Linux, with libmitsuami `89e94e4`: everything on GTK
+Run on 2026-12-26 on Linux, with libmitsuami `25fd1ac`: everything on GTK
 (Broadway) and Kirigami (offscreen); on GTK also with `-race`, and with `GOGC=1`
 and `GOEXPERIMENT=cgocheck2`; the GPU surface test on a headless sway, on both.
 
@@ -168,13 +168,12 @@ showcase hasn't run on macOS or Windows: it compiles for both.
 
 ## 6. What the C API or the registry lacks
 
-- **`mimiGetVisibleRect` of a node on a tab not chosen** is its size at the page's
-  top left, where "an empty rectangle if none of it shows" is promised. A bug of
-  the core's, fixed by mitsuami-agent and to come with a lock move. The showcase's
-  tests ask for the accessibility state meanwhile.
+Nothing now.
 
-`mimiGetNodeFrame` said it's from the window's content, and is from the parent, as
-Rust's is: its words were wrong, and are being changed.
+The showcase found that `mimiGetVisibleRect` wasn't empty for a node on a tab not
+chosen, a bug of the core's, and that `mimiGetNodeFrame` said its frame is from the
+window's content, where it's from the parent: fixed in c-api `20b4a536`
+(libmitsuami `25fd1ac`).
 
 Found while writing these bindings, and added in mitsuami c-api
 `7c85548a` (libmitsuami `89e94e4`): `mimiClickROP`, a single click on a box that

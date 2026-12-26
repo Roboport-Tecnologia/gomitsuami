@@ -171,6 +171,23 @@ func TestTree(t *testing.T) {
 	}, func(ui *mt.UI) { ui.Until("the frame", func() bool { return framed }) })
 }
 
+// What's on a tab that isn't chosen doesn't show, until it is.
+func TestVisibleOnTabs(t *testing.T) {
+	var one, two *mi.Text
+	var tabs *mi.Tabs
+	mt.Run(t, mt.Options{}, func() {
+		one, two = mi.NewText("one"), mi.NewText("two")
+		tabs = mi.NewTabs(mi.NewColumn(one), mi.NewColumn(two))
+		tabs.SetTabTitles("One", "Two")
+		mi.NewWindow("Test", tabs)
+	}, func(ui *mt.UI) {
+		shows := func(n *mi.Text) bool { return n.VisibleRect() != mi.Rect{} }
+		ui.Until("the first page alone", func() bool { return shows(one) && !shows(two) })
+		ui.Do(func() { tabs.SetSelected(1) })
+		ui.Until("the second page alone", func() bool { return shows(two) && !shows(one) })
+	})
+}
+
 func TestEvents(t *testing.T) {
 	var events []string
 	log := func(format string, args ...any) { events = append(events, fmt.Sprintf(format, args...)) }

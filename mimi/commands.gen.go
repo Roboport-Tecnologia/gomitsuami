@@ -476,8 +476,9 @@ func SetLayout(node Node, layoutInfo *LayoutInfo) Result {
 	return Result(C.go_mimiSetLayout(C.uintptr_t(node), unsafe.Pointer(layoutInfo)))
 }
 
-// Where a node was laid out, in points from its window's content's top left, as
-// of the last layout (the end of the last turn).
+// Where a node was laid out, in points from its parent's top left (in a scroll
+// view, its content's; in a tab view, its page's), as of the last layout (the
+// end of the last turn). [GetVisibleRect] says where it shows in its window.
 //
 // `frame` is valid for a write.
 func GetNodeFrame(node Node, frame *Rect2Df) Result {
@@ -948,7 +949,7 @@ func GetScrollOffset(node Node, offset *Offset2Df) Result {
 
 // The part of a node that shows, in its window's coordinates: its frame clipped
 // by every scroll view around it and by the window. An empty rectangle if none
-// of it shows.
+// of it shows, as on a tab view's page not chosen.
 //
 // `rect` is valid for a write.
 func GetVisibleRect(node Node, rect *Rect2Df) Result {
