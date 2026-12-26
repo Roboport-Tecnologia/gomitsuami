@@ -106,8 +106,28 @@ is a `cgo.Handle` to the Go function. Those without a userData (a plug-in's
 Run on 2026-12-26 on Linux, with libmitsuami `89e94e4`: everything on GTK
 (Broadway) and Kirigami (offscreen); on GTK also with `-race`, and with `GOGC=1`
 and `GOEXPERIMENT=cgocheck2`; the GPU surface test on a headless sway, on both.
-macOS and
-Windows haven't been tried, not even built.
+
+### 5.1 macOS and Windows: untested
+
+Nothing here has run on either. What's expected, and to try first:
+
+- **macOS.** AppKit needs the process's main thread. `Run` has it by the `init`
+  that locks it. In tests `mitsuamitest.Main`, a package's `TestMain`, keeps the
+  main goroutine there and runs each test's app on it, and the test functions on
+  others. It needs Xcode's command line tools. Windows show for a moment.
+- **Windows.** cgo needs a MinGW-style compiler (MinGW-w64's gcc, or llvm-mingw),
+  and libmitsuami is MSVC's. They never link: the DLL is loaded as the app runs
+  and called by the C ABI, which both share on 64-bit. That's the first thing to
+  see work. The toolkit is WinUI or Win32, and Win32 lacks some widgets
+  (mitsuami's `docs/ARCHITECTURE.md`, the Win32 backend's "Known gaps"), so tests
+  that use them may fail there.
+
+On both, with libmitsuami built and `MITSUAMI_LIBRARY` its path, and
+`MIMI_EXTENSION_PATH` the folder of its extras plug-in:
+
+```sh
+go vet ./... && go test -count=1 -p 1 -timeout 120s ./...
+```
 
 ## 6. What the C API or the registry lacks
 

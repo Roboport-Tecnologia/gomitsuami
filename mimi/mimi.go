@@ -38,6 +38,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"runtime/cgo"
 	"runtime/debug"
 	"strings"
@@ -129,6 +130,12 @@ func Load() error {
 		return nil
 	}
 	named := os.Getenv("MITSUAMI_LIBRARY")
+	if strings.ContainsRune(named, filepath.Separator) || strings.ContainsRune(named, '/') {
+		// Windows looks for what the library needs beside it only by a full path.
+		if full, err := filepath.Abs(named); err == nil {
+			named = full
+		}
+	}
 	candidates := []string{named}
 	if named == "" {
 		candidates = libraryCandidates()

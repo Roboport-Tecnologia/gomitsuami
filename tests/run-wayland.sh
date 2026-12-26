@@ -22,7 +22,7 @@ export XDG_RUNTIME_DIR="$work"
 unset DISPLAY WAYLAND_DISPLAY SWAYSOCK
 WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 sway -c "$work/config" >"$work/log" 2>&1 &
 sway=$!
-trap 'kill $sway 2>/dev/null; wait $sway 2>/dev/null; rm -rf "$work"' EXIT
+trap 'status=$?; kill $sway 2>/dev/null; wait $sway 2>/dev/null || :; rm -rf "$work"; exit $status' EXIT
 display=
 for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
     sleep 0.2
