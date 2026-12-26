@@ -53,7 +53,9 @@ func fileIconPage(*mi.Window) mi.Node {
 	}
 	update := func() {
 		for i, isFolder := range icons {
-			set(i, isFolder)
+			if !i.Destroyed() { // Its row can be gone before OnDestroyed says so.
+				set(i, isFolder)
+			}
 		}
 	}
 	files := mi.Lay(mi.NewListView(mi.ListOptions[string]{Build: func(path string) mi.Node {
