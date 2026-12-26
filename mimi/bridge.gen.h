@@ -199,6 +199,7 @@ int32_t go_mimiTypeTextROP(uintptr_t node, uint8_t* text);
 int32_t go_mimiScrollByROP(uintptr_t node, float dx, float dy);
 int32_t go_mimiSetPointerOverROP(uintptr_t node, uint32_t over);
 int32_t go_mimiClickAtROP(uintptr_t node, float x, float y);
+int32_t go_mimiClickROP(uintptr_t node);
 int32_t go_mimiDoubleClickROP(uintptr_t node);
 int32_t go_mimiDragFilesROP(uintptr_t node, int32_t drag, uint32_t pathCount, void* paths);
 int32_t go_mimiMoveRowsROP(uintptr_t node, uint32_t rowCount, uint8_t* rows, int32_t drop, uint64_t targetRow);

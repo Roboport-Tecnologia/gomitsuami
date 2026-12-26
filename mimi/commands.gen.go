@@ -1744,6 +1744,14 @@ func ClickAtROP(node Node, x float32, y float32) Result {
 	return Result(C.go_mimiClickAtROP(C.uintptr_t(node), C.float(x), C.float(y)))
 }
 
+// Clicks a box that hears clicks ([BoolPropertyClickable]), through the
+// platform's own handling, as a mouse does: it isn't a control assistive
+// technology presses. Those take [A11yActionActivateROP], and a drawn node
+// [ClickAtROP]. Version 5.
+func ClickROP(node Node) Result {
+	return Result(C.go_mimiClickROP(C.uintptr_t(node)))
+}
+
 // Double-clicks a node that reports double clicks, through the platform's own
 // handling.
 func DoubleClickROP(node Node) Result {
@@ -2049,7 +2057,7 @@ var extensionCommands = map[string]int{
 	"MIMI_ROP_extras":          5,
 	"MIMI_ROP_gtk_native":      2,
 	"MIMI_ROP_qt_native":       9,
-	"MIMI_ROP_testing":         32,
+	"MIMI_ROP_testing":         33,
 	"MIMI_ROP_wayland_surface": 1,
 	"MIMI_ROP_win32_native":    1,
 	"MIMI_ROP_win32_surface":   1,

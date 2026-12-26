@@ -408,7 +408,8 @@ func (e *Element) act(action mimi.A11yActionROP, index int, value *string) {
 	})
 }
 
-// Activate presses it: a button, a box, a row, a tab.
+// Activate presses it as assistive technology does: a button, a row, a tab. A box
+// that hears clicks takes [Element.Click].
 func (e *Element) Activate() { e.ui.t.Helper(); e.act(mimi.A11yActionActivateROP, 0, nil) }
 
 // Focus gives it the keyboard focus.
@@ -529,6 +530,13 @@ func (e *Element) ClickAt(at mitsuami.Point) {
 	e.do(func(node mimi.Node) {
 		bridge.Check(mimi.ClickAtROP(node, float32(at.X), float32(at.Y)), "mimiClickAtROP")
 	})
+}
+
+// Click clicks a container or a group that has an OnClicked handler, as the
+// pointer does. A control takes [Element.Activate].
+func (e *Element) Click() {
+	e.ui.t.Helper()
+	e.do(func(node mimi.Node) { bridge.Check(mimi.ClickROP(node), "mimiClickROP") })
 }
 
 // DoubleClick double clicks it.

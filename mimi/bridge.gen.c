@@ -213,6 +213,7 @@ static struct {
   PFN_mimiScrollByROP mimiScrollByROP;
   PFN_mimiSetPointerOverROP mimiSetPointerOverROP;
   PFN_mimiClickAtROP mimiClickAtROP;
+  PFN_mimiClickROP mimiClickROP;
   PFN_mimiDoubleClickROP mimiDoubleClickROP;
   PFN_mimiDragFilesROP mimiDragFilesROP;
   PFN_mimiMoveRowsROP mimiMoveRowsROP;
@@ -445,6 +446,7 @@ static const struct {
     {"MIMI_ROP_testing", "mimiScrollByROP", (PFN_mimiVoidFunction*)&library.mimiScrollByROP},
     {"MIMI_ROP_testing", "mimiSetPointerOverROP", (PFN_mimiVoidFunction*)&library.mimiSetPointerOverROP},
     {"MIMI_ROP_testing", "mimiClickAtROP", (PFN_mimiVoidFunction*)&library.mimiClickAtROP},
+    {"MIMI_ROP_testing", "mimiClickROP", (PFN_mimiVoidFunction*)&library.mimiClickROP},
     {"MIMI_ROP_testing", "mimiDoubleClickROP", (PFN_mimiVoidFunction*)&library.mimiDoubleClickROP},
     {"MIMI_ROP_testing", "mimiDragFilesROP", (PFN_mimiVoidFunction*)&library.mimiDragFilesROP},
     {"MIMI_ROP_testing", "mimiMoveRowsROP", (PFN_mimiVoidFunction*)&library.mimiMoveRowsROP},
@@ -1439,6 +1441,11 @@ int32_t go_mimiSetPointerOverROP(uintptr_t node, uint32_t over) {
 int32_t go_mimiClickAtROP(uintptr_t node, float x, float y) {
   if (!library.mimiClickAtROP) return MIMI_ERROR_FUNCTION_UNSUPPORTED;
   return library.mimiClickAtROP((MimiNode)node, (float)x, (float)y);
+}
+
+int32_t go_mimiClickROP(uintptr_t node) {
+  if (!library.mimiClickROP) return MIMI_ERROR_FUNCTION_UNSUPPORTED;
+  return library.mimiClickROP((MimiNode)node);
 }
 
 int32_t go_mimiDoubleClickROP(uintptr_t node) {
@@ -3204,7 +3211,7 @@ _Static_assert(MIMI_ROP_appkit_surface_SPEC_VERSION == 1, "MIMI_ROP_appkit_surfa
 _Static_assert(MIMI_ROP_extras_SPEC_VERSION == 1, "MIMI_ROP_extras_SPEC_VERSION");
 _Static_assert(MIMI_ROP_gtk_native_SPEC_VERSION == 1, "MIMI_ROP_gtk_native_SPEC_VERSION");
 _Static_assert(MIMI_ROP_qt_native_SPEC_VERSION == 1, "MIMI_ROP_qt_native_SPEC_VERSION");
-_Static_assert(MIMI_ROP_testing_SPEC_VERSION == 4, "MIMI_ROP_testing_SPEC_VERSION");
+_Static_assert(MIMI_ROP_testing_SPEC_VERSION == 5, "MIMI_ROP_testing_SPEC_VERSION");
 _Static_assert(MIMI_ROP_wayland_surface_SPEC_VERSION == 1, "MIMI_ROP_wayland_surface_SPEC_VERSION");
 _Static_assert(MIMI_ROP_win32_native_SPEC_VERSION == 1, "MIMI_ROP_win32_native_SPEC_VERSION");
 _Static_assert(MIMI_ROP_win32_surface_SPEC_VERSION == 1, "MIMI_ROP_win32_surface_SPEC_VERSION");

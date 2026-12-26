@@ -103,23 +103,17 @@ is a `cgo.Handle` to the Go function. Those without a userData (a plug-in's
 `mitsuamitest` gives each test's app the main goroutine and the test its own, so
 `t.Fatal` never unwinds a callback. Finding waits, so there are no sleeps.
 
-Run on 2026-12-26 with libmitsuami `2dc29ae`, Linux: everything on GTK (Broadway)
-and Kirigami (offscreen), with `-race`, and with `GOGC=1` and
-`GOEXPERIMENT=cgocheck2`; the GPU surface test on a headless sway. macOS and
+Run on 2026-12-26 on Linux, with libmitsuami `89e94e4`: everything on GTK
+(Broadway) and Kirigami (offscreen); on GTK also with `-race`, and with `GOGC=1`
+and `GOEXPERIMENT=cgocheck2`; the GPU surface test on a headless sway, on both.
+macOS and
 Windows haven't been tried, not even built.
 
 ## 6. What the C API or the registry lacks
 
-- **A single click on a box.** `MIMI_ROP_testing` has `mimiDoubleClickROP` and
-  `mimiClickAtROP` (drawn nodes only), and `ACTIVATE` is refused by a container
-  with `CLICKABLE`. Rust's kit clicks one with `SyntheticInput::SingleClick`. So
-  a test can't press one, and `OnClicked` on a box is untested here
-  (`TestBoxClicked` is skipped). Proposed: `mimiClickROP(node)`. mitsuami-agent
-  confirmed the gap (2026-12-26); a new call is the user's to decide.
-- **Which property builds which menu.** `BUILDS_CONTEXT_MENU` and
-  `BUILDS_BUTTON_MENU` are both in `MENU_OPENING`'s `enabledby`, and nothing says
-  which `MimiMenuTarget` each is for. `menuBuilders` in `internal/gen/api.go` is
-  a table meanwhile. mitsuami-agent is adding `target=` to both values.
+Nothing now. Found while writing these bindings, and added in mitsuami c-api
+`7c85548a` (libmitsuami `89e94e4`): `mimiClickROP`, a single click on a box that
+hears clicks, and which menu each `BUILDS_*` property builds (`target=`).
 
 ## 7. Left
 

@@ -49,14 +49,6 @@ var eventNames = map[string]string{
 	"MimiEventDataDrawnPointer": "POINTER",
 }
 
-// The property that has a menu built as it opens, by its target. A table, not
-// names: the registry lists both under MENU_OPENING's enabledby, without saying
-// which menu each builds.
-var menuBuilders = map[string]string{
-	"MIMI_MENU_TARGET_CONTEXT_MENU": "MIMI_BOOL_PROPERTY_BUILDS_CONTEXT_MENU",
-	"MIMI_MENU_TARGET_BUTTON_MENU":  "MIMI_BOOL_PROPERTY_BUILDS_BUTTON_MENU",
-}
-
 // C structs passed whole, and their types in values.go.
 var valueTypes = map[string]string{
 	"MimiOffset2Df": "Point", "MimiExtent2Df": "Size", "MimiRect2Df": "Rect",
@@ -711,20 +703,16 @@ func (a *api) writeMembers(o *writer, k *kind, taken map[string]string) map[stri
 			strings.ToLower(strings.ReplaceAll(withoutKind(bare, v.Kinds()), "_", " ")))
 		o.p("// No entries: none.")
 		o.p("%sSet%s(entries ...MenuEntry) { n.setMenu(%s, entries) }\n", receiver, name, target)
-		switch builds, ok := menuBuilders[v.Name]; {
-		case !ok:
-			fail("%s: which property has it built as it opens?", v.Name)
-		default:
-			for _, p := range a.props {
-				if p.value != builds || (k != nil && !slices.Contains(p.kinds, k.value)) {
-					continue
-				}
-				claim("Build"+name, v.Name)
-				o.p("// Build%s has it built each time it opens, for one that depends on what's", name)
-				o.p("// selected then; nil stops it.")
-				o.p("%sBuild%s(build func() []MenuEntry) {\n\tn.buildMenu(%s, mimi.%s, build)\n}\n",
-					receiver, name, target, a.raw.names[builds])
+		// The property that has it built as it opens names it as its target.
+		for _, p := range a.r.Enum("MimiBoolProperty").Values {
+			if p.Attrs["target"] != v.Name || k != nil && !slices.Contains(p.Kinds(), k.value) {
+				continue
 			}
+			claim("Build"+name, p.Name)
+			o.p("// Build%s has it built each time it opens, for one that depends on what's", name)
+			o.p("// selected then; nil stops it.")
+			o.p("%sBuild%s(build func() []MenuEntry) {\n\tn.buildMenu(%s, mimi.%s, build)\n}\n",
+				receiver, name, target, a.raw.names[p.Name])
 		}
 	}
 

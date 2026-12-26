@@ -15,6 +15,8 @@ import (
 
 	mi "github.com/Roboport-Tecnologia/gomitsuami"
 	"github.com/Roboport-Tecnologia/gomitsuami/extras"
+	"github.com/Roboport-Tecnologia/gomitsuami/internal/bridge"
+	"github.com/Roboport-Tecnologia/gomitsuami/mimi"
 	mt "github.com/Roboport-Tecnologia/gomitsuami/mitsuamitest"
 )
 
@@ -706,7 +708,25 @@ func TestExtras(t *testing.T) {
 }
 
 func TestBoxClicked(t *testing.T) {
-	t.Skip("MIMI_ROP_testing has no single click for a box: mimiClickROP is proposed (docs/ARCHITECTURE.md §6)")
+	clicks := 0
+	var box *mi.Container
+	var remove func()
+	mt.Run(t, mt.Options{}, func() {
+		box = mi.NewColumn(mi.NewText("box"))
+		remove = box.OnClicked(func() { clicks++ })
+		mi.NewWindow("Test", box)
+	}, func(ui *mt.UI) {
+		ui.Element(box).Click()
+		ui.Until("the click", func() bool { return clicks == 1 })
+		// Without a handler it doesn't hear clicks any more.
+		ui.Do(func() {
+			remove()
+			err, _ := refused(func() { bridge.Check(mimi.ClickROP(box.Handle()), "mimiClickROP") }).(*mi.Error)
+			if err == nil || err.Result != mi.ErrorFeatureUnsupported {
+				t.Errorf("a click on a box without a handler gives %v", err)
+			}
+		})
+	})
 }
 
 // A path or a URL that C would cut short is refused, not used.

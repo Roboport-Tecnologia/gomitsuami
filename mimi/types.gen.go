@@ -1911,7 +1911,7 @@ const ROPQtNativeSpecVersion = 1
 
 const ROPQtNativeExtensionName = "MIMI_ROP_qt_native"
 
-const ROPTestingSpecVersion = 4
+const ROPTestingSpecVersion = 5
 
 const ROPTestingExtensionName = "MIMI_ROP_testing"
 
