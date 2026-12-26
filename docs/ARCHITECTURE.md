@@ -169,8 +169,25 @@ the module still depends on nothing. Elsewhere it shows the input it hears.
 
 It passes on macOS, with the library's tests: run on 2026-12-26 by
 mitsuami-mac-agent, `8251f7e` with libmitsuami `25fd1ac`. `TestGPUSurfaceRenders`
-is skipped there, and nobody has looked at what AppKit's options do. It hasn't run
-on Windows: it compiles.
+is skipped there, and nobody has looked at what AppKit's options do.
+
+On Windows, run on 2026-12-26 by mitsuami-windows-agent, `8251f7e` with the library's
+tests, on libmitsuami `25fd1ac` with two fixes of mitsuami's that it needed:
+
+| Toolkit | Passed | Failed | Skipped |
+|---|---|---|---|
+| WinUI | 37 | 0 | 1 |
+| Win32 | 34 | 3 | 1 |
+
+The fixes are c-api `73f79723` (closing a window with a dialog open on it crashed)
+and `f712e4d2` (a number input's `SpinButtonPlacementMode` was refused). No
+libmitsuami with both has been tried here yet. What fails on Win32 are §5.1's gaps:
+`TestTreeView`, `TestPanics/native_view` and `TestFlows`' tree. The one skipped is
+`TestGPUSurfaceRenders`.
+
+A platform option that's refused fails its page's test. That says nothing of a
+name Qt's objects haven't, which Qt takes as a new property. Win32 has no options:
+Windows' are WinUI's.
 
 ## 6. What the C API or the registry lacks
 
