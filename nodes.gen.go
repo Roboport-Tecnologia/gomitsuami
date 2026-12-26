@@ -1896,7 +1896,7 @@ func (n *Image) SetLabel(value string) { n.setText(mimi.TextPropertyLabel, value
 func (n *Image) File() string { return n.getText(mimi.TextPropertyImageFile) }
 
 // SetFile sets [Image.File].
-func (n *Image) SetFile(value string) { n.setText(mimi.TextPropertyImageFile, value) }
+func (n *Image) SetFile(value string) { n.setPath(mimi.TextPropertyImageFile, value) }
 
 // Fit: A [ImageFit].
 func (n *Image) Fit() ImageFit { return first(getEnum[ImageFit](n.Base(), mimi.EnumPropertyImageFit)) }
@@ -1981,6 +1981,7 @@ type FileIcon struct{ NodeBase }
 // NewFileIcon makes one with its file. It's in no tree until it's put in one.
 func NewFileIcon(file string) *FileIcon {
 	n := &FileIcon{}
+	mustNotNUL("NewFileIcon", file)
 	n.create(n, mimi.NodeKindFileIcon, file)
 	return n
 }
@@ -1998,7 +1999,7 @@ func (n *FileIcon) SetLabel(value string) { n.setText(mimi.TextPropertyLabel, va
 func (n *FileIcon) File() string { return n.getText(mimi.TextPropertyFile) }
 
 // SetFile sets [FileIcon.File].
-func (n *FileIcon) SetFile(value string) { n.setText(mimi.TextPropertyFile, value) }
+func (n *FileIcon) SetFile(value string) { n.setPath(mimi.TextPropertyFile, value) }
 
 // Thumbnail: A file icon shows a preview of what's in the file, where the
 // platform makes one.

@@ -2,6 +2,7 @@ package mitsuami
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/Roboport-Tecnologia/gomitsuami/mimi"
@@ -262,13 +263,18 @@ type Pixels struct {
 }
 
 func (p Pixels) with(f func(*mimi.ImagePixels)) {
+	// Bounded first, so that no product below overflows, nor a uint32 in C.
+	if p.Width <= 0 || p.Height <= 0 || p.Stride < 0 ||
+		p.Width > math.MaxInt32/4 || p.Height > math.MaxInt32 || p.Stride > math.MaxInt32 {
+		panic(fmt.Sprintf("mitsuami: pixels of %dx%d, %d bytes a row", p.Width, p.Height, p.Stride))
+	}
 	if p.Stride == 0 {
 		p.Stride = p.Width * 4
 	}
 	if p.Scale == 0 {
 		p.Scale = 1
 	}
-	if p.Width <= 0 || p.Height <= 0 || p.Stride < p.Width*4 || len(p.Pix) < p.Stride*(p.Height-1)+p.Width*4 {
+	if p.Stride < p.Width*4 || len(p.Pix) < p.Stride*(p.Height-1)+p.Width*4 {
 		panic(fmt.Sprintf("mitsuami: %d bytes of pixels for %dx%d", len(p.Pix), p.Width, p.Height))
 	}
 	pix := p.Pix

@@ -86,6 +86,7 @@ type prop struct {
 	family, value, name, goType, setType, comment string
 	kinds                                         []string
 	defaults                                      map[string]string
+	path                                          bool // Its text is a path.
 	enables                                       bool // An event's switch: its handlers set it.
 }
 
@@ -263,6 +264,7 @@ func (a *api) read() {
 			p := prop{
 				family: f.name, value: v.Name, name: bare, goType: f.goType, setType: f.setType,
 				comment: v.Comment, kinds: v.Kinds(), defaults: map[string]string{},
+				path: v.Attrs["path"] == "true",
 			}
 			if other := propertyNames[f.name+"."+bare]; other != "" {
 				p.name = other
@@ -611,6 +613,11 @@ func (a *api) writeConstructor(o *writer, k *kind) {
 	doc = strings.Replace(doc, "makes one, holding", "makes one holding", 1)
 	o.p("// New%s %s. It's in no tree until it's put in one.", k.goType, doc)
 	o.p("func New%s(%s) *%s {\n\tn := &%s{}", k.goType, strings.Join(params, ", "), k.goType, k.goType)
+	for _, p := range a.props {
+		if p.value == k.text && p.path {
+			o.p("\tmustNotNUL(\"New%s\", %s)", k.goType, text)
+		}
+	}
 	o.p("\tn.create(n, mimi.%s, %s)", a.raw.names[k.value], text)
 	if holds {
 		o.p("\tn.Add(children...)")
@@ -662,11 +669,15 @@ func (a *api) writeMembers(o *writer, k *kind, taken map[string]string) map[stri
 		o.p("%s%s() %s { return %s }\n", receiver, name, ret, call)
 
 		o.p("// Set%s sets [%s.%s].", name, t, name)
+		setter := family
+		if p.path {
+			setter = "Path"
+		}
 		switch {
 		case p.family == "ENUM":
 			o.p("%sSet%s(value %s) { setEnum(n.Base(), %s, value) }\n", receiver, name, p.setType, constant)
 		default:
-			o.p("%sSet%s(value %s) { n.set%s(%s, value) }\n", receiver, name, p.setType, family, constant)
+			o.p("%sSet%s(value %s) { n.set%s(%s, value) }\n", receiver, name, p.setType, setter, constant)
 		}
 	}
 

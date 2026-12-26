@@ -321,6 +321,7 @@ type Tray struct {
 
 // SetTray shows the app's tray icon, or changes it.
 func SetTray(tray Tray) {
+	mustNotNUL("SetTray", tray.IconFile, tray.DarkIconFile)
 	instance := verify()
 	var c mimi.Arena
 	defer c.Free()

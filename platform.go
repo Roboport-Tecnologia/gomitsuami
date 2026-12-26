@@ -56,6 +56,9 @@ func available(names []string) []string {
 // where the library doesn't look, before [Run] enables it by name. Its code runs:
 // it's the app's to vouch for.
 func LoadExtension(path string) error {
+	if err := checkNUL("LoadExtension", path); err != nil {
+		return err
+	}
 	if err := mimi.Load(); err != nil {
 		return err
 	}

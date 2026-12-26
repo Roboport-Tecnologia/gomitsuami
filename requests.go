@@ -173,6 +173,14 @@ func (r *Request[T]) Cancel() {
 	}
 }
 
+// refuse is a request that ended before it was made.
+func refuse[T any](err error) *Request[T] {
+	r := &Request[T]{done: make(chan struct{})}
+	var none T
+	r.finish(none, err)
+	return r
+}
+
 // finished reads REQUEST_FINISHED: only how it went.
 func finished(answer unsafe.Pointer, outcome RequestOutcome) (none struct{}, err error) {
 	if outcome == RequestOutcomeCompleted {
@@ -281,6 +289,9 @@ type OpenDialog struct {
 // OpenFiles asks the user for files to open. Its answer is their paths: none if
 // the user cancelled.
 func OpenFiles(dialog OpenDialog) *Request[[]string] {
+	if err := checkNUL("OpenFiles", dialog.StartFolder); err != nil {
+		return refuse[[]string](err)
+	}
 	return ask("mimiShowOpenFileDialog", func(instance mimi.Instance, c *mimi.Arena, handle *mimi.Request) mimi.Result {
 		return mimi.ShowOpenFileDialog(instance, &mimi.OpenFileDialogInfo{
 			Type: mimi.TypeOpenFileDialogInfo, Window: windowHandle(dialog.Window),
@@ -303,6 +314,9 @@ type SaveDialog struct {
 // SaveFile asks the user where to save. Its answer is the path, or "" if the user
 // cancelled.
 func SaveFile(dialog SaveDialog) *Request[string] {
+	if err := checkNUL("SaveFile", dialog.StartFolder, dialog.Name); err != nil {
+		return refuse[string](err)
+	}
 	return ask("mimiShowSaveFileDialog", func(instance mimi.Instance, c *mimi.Arena, handle *mimi.Request) mimi.Result {
 		return mimi.ShowSaveFileDialog(instance, &mimi.SaveFileDialogInfo{
 			Type: mimi.TypeSaveFileDialogInfo, Window: windowHandle(dialog.Window),
@@ -352,6 +366,9 @@ func OpenURL(url string, window *Window) *Request[struct{}] {
 }
 
 func launch(kind mimi.LaunchTarget, target string, window *Window) *Request[struct{}] {
+	if err := checkNUL("mimiLaunch", target); err != nil {
+		return refuse[struct{}](err)
+	}
 	return ask("mimiLaunch", func(instance mimi.Instance, c *mimi.Arena, handle *mimi.Request) mimi.Result {
 		return mimi.Launch(instance, &mimi.LaunchInfo{Type: mimi.TypeLaunchInfo, Window: windowHandle(window),
 			TargetType: kind, Target: c.String(target)}, handle)
@@ -361,6 +378,9 @@ func launch(kind mimi.LaunchTarget, target string, window *Window) *Request[stru
 // MoveToTrash moves files and folders to the trash. The window it's from may be
 // nil.
 func MoveToTrash(paths []string, window *Window) *Request[struct{}] {
+	if err := checkNUL("MoveToTrash", paths...); err != nil {
+		return refuse[struct{}](err)
+	}
 	return ask("mimiMoveToTrash", func(instance mimi.Instance, c *mimi.Arena, handle *mimi.Request) mimi.Result {
 		return mimi.MoveToTrash(instance, &mimi.TrashInfo{Type: mimi.TypeTrashInfo, Window: windowHandle(window),
 			PathCount: uint32(len(paths)), Paths: c.Strings(paths)}, handle)
@@ -391,6 +411,9 @@ func WithdrawNotification(id string) {
 }
 
 func captureWindow(window mimi.Node, path string) *Request[struct{}] {
+	if err := checkNUL("Window.Capture", path); err != nil {
+		return refuse[struct{}](err)
+	}
 	return ask("mimiCaptureWindow", func(_ mimi.Instance, c *mimi.Arena, handle *mimi.Request) mimi.Result {
 		return mimi.CaptureWindow(window, c.String(path), 0, handle)
 	}, finished)

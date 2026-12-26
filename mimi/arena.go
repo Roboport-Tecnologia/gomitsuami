@@ -46,7 +46,8 @@ func (a *Arena) Free() {
 }
 
 // String copies a string for C. What follows a NUL in it is lost, as C
-// strings end there.
+// strings end there: refuse one in a path or a URL before, or it names something
+// else.
 func (a *Arena) String(s string) *byte {
 	if i := strings.IndexByte(s, 0); i >= 0 {
 		s = s[:i]

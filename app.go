@@ -79,6 +79,9 @@ func Run(app App, ready func()) error {
 	if Running() {
 		panic("mitsuami: the app is already running: there's one per process")
 	}
+	if err := checkNUL("Run", append([]string{app.IconFile}, app.Extensions...)...); err != nil {
+		return err
+	}
 	if err := mimi.Load(); err != nil {
 		return err
 	}

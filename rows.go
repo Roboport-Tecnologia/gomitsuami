@@ -145,6 +145,7 @@ func (r *RowItems[T]) SetRowFiles(files ...RowFile[T]) {
 	for i, f := range files {
 		items[i], paths[i] = f.Item, f.Path
 	}
+	mustNotNUL("SetRowFiles", paths...)
 	rows := r.present(items)
 	check(mimi.SetRowFiles(r.base.handle, uint32(len(rows)), pointer(rows), c.Strings(paths)), "mimiSetRowFiles")
 }

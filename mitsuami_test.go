@@ -708,3 +708,54 @@ func TestExtras(t *testing.T) {
 func TestBoxClicked(t *testing.T) {
 	t.Skip("MIMI_ROP_testing has no single click for a box: mimiClickROP is proposed (docs/ARCHITECTURE.md §6)")
 }
+
+// A path or a URL that C would cut short is refused, not used.
+func TestNULs(t *testing.T) {
+	const path = "/tmp/a\x00.txt"
+	mt.Run(t, mt.Options{Scripted: true}, func() { mi.NewWindow("Test") }, func(ui *mt.UI) {
+		ctx := context.Background()
+		w := ui.Window("Test").Node().(*mi.Window)
+		for name, r := range map[string]*mi.Request[struct{}]{
+			"trash": mi.MoveToTrash([]string{"/ok", path}, nil), "open": mi.OpenPath(path, nil),
+			"url": mi.OpenURL("https://example.com/\x00", nil), "capture": w.Capture(path),
+		} {
+			var refused *mi.Error
+			if _, err := r.Wait(ctx); !errors.As(err, &refused) || refused.Result != mi.ErrorValidationFailure {
+				t.Errorf("%s gives %v", name, err)
+			}
+		}
+		ui.Do(func() {
+			for name, f := range map[string]func(){
+				"file": func() { mi.NewFileIcon("").SetFile(path) }, "new file": func() { mi.NewFileIcon(path) },
+				"image": func() { mi.NewImage().SetFile(path) }, "tray": func() { mi.SetTray(mi.Tray{IconFile: path}) },
+			} {
+				if refused(f) == nil {
+					t.Errorf("%s took a path with a NUL", name)
+				}
+			}
+		})
+	})
+	if err := mi.LoadExtension(path); err == nil {
+		t.Error("LoadExtension took a path with a NUL")
+	}
+}
+
+// Sizes whose products overflow are refused, not read past the pixels' end.
+func TestPixelSizes(t *testing.T) {
+	mt.Run(t, mt.Options{}, func() {
+		image := mi.NewImage()
+		mi.NewWindow("Test", image)
+		pix := make([]byte, 16)
+		for _, p := range []mi.Pixels{
+			{Width: 1 << 62, Height: 1}, {Width: 1, Height: 1 << 62}, {Width: 1, Height: 1<<32 + 1},
+			{Width: 1, Height: 5, Stride: 1 << 62}, {Width: 1, Height: 2, Stride: -4}, {Width: 2, Height: 1, Stride: 4},
+			{Width: 1 << 30, Height: 4}, {Width: 1, Height: 5}, {Width: 0, Height: 1},
+		} {
+			p.Pix = pix
+			if refused(func() { image.SetPixels(p) }) == nil {
+				t.Errorf("%dx%d by %d was taken for 16 bytes", p.Width, p.Height, p.Stride)
+			}
+		}
+		image.SetPixels(mi.Pixels{Width: 1, Height: 2, Stride: 12, Pix: pix}) // Its last row ends early.
+	}, func(ui *mt.UI) {})
+}

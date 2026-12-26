@@ -337,6 +337,12 @@ func (n *NodeBase) setText(p mimi.TextProperty, value string) {
 	check(mimi.SetTextProperty(n.handle, p, c.String(value)), "mimiSetTextProperty")
 }
 
+// setPath is setText for a path.
+func (n *NodeBase) setPath(p mimi.TextProperty, value string) {
+	mustNotNUL("mimiSetTextProperty", value)
+	n.setText(p, value)
+}
+
 func (n *NodeBase) getBool(p mimi.BoolProperty) (bool, bool) {
 	var set, value mimi.Bool32
 	check(mimi.GetBoolProperty(n.handle, p, &set, &value), "mimiGetBoolProperty")

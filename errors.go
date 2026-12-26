@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 
 	"github.com/Roboport-Tecnologia/gomitsuami/mimi"
@@ -108,6 +109,24 @@ func callError(result mimi.Result, function string) error {
 	}
 	lastError.Unlock()
 	return e
+}
+
+// checkNUL refuses a path or a URL with a NUL in it, as package os does: C would
+// end it there, and it would name something else.
+func checkNUL(function string, texts ...string) error {
+	for _, s := range texts {
+		if strings.IndexByte(s, 0) >= 0 {
+			return &Error{Result: ErrorValidationFailure, Function: function, Message: fmt.Sprintf("%q has a NUL in it", s)}
+		}
+	}
+	return nil
+}
+
+// mustNotNUL is checkNUL for a call that gives no error.
+func mustNotNUL(function string, texts ...string) {
+	if err := checkNUL(function, texts...); err != nil {
+		panic(err)
+	}
 }
 
 // check panics if a call was refused.
