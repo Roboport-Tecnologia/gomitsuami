@@ -120,18 +120,23 @@ the DLL is loaded as the app runs and called by the C ABI both share.
 | Win32 | 28 | 2 | 1 |
 
 `TestRequests` is counted as it passed at `826aee8`, run alone: in the full run it
-failed for a path that Windows can't have. `TestSurface` is skipped, as it's
-written for Wayland. What fails on Win32 are its own gaps (mitsuami's
+failed for a path that Windows can't have. `TestSurface` was skipped, as it
+was written for Wayland. What fails on Win32 are its own gaps (mitsuami's
 `docs/ARCHITECTURE.md`, "Known gaps"). They stay failing, as in mitsuami's tests,
 until they're filled:
 
 - `TestTreeView`: Win32 has no tree yet.
 - `TestPanics/native_view`: Win32 has no native views.
 
-**macOS** hasn't been tried. AppKit needs the process's main thread. `Run` has it
-by the `init` that locks it. In tests `mitsuamitest.Main`, a package's `TestMain`,
-keeps the main goroutine there and runs each test's app on it, and the test
-functions on others. It needs Xcode's command line tools.
+**macOS** works. Run on 2026-12-26 by mitsuami-mac-agent: `826aee8` with
+libmitsuami `7f77f71`, Go 1.27.5 on arm64 and Xcode's command line tools. 30
+passed, none failed, and `TestSurface` was skipped as on Windows. AppKit needs the
+process's main thread: `Run` has it by the `init` that locks it, and in tests
+`mitsuamitest.Main` keeps the main goroutine there and runs each test's app on it.
+
+**Untested on both: GPU surfaces.** `TestSurface` takes their handles now, but it
+hasn't run there since. Nothing has rendered on a surface from Go anywhere: the
+test only acquires one.
 
 On both, with libmitsuami built and `MITSUAMI_LIBRARY` its path, and
 `MIMI_EXTENSION_PATH` the folder of its extras plug-in:
@@ -151,6 +156,6 @@ hears clicks, and which menu each `BUILDS_*` property builds (`target=`).
 - The showcase, ported page by page, as the other bindings have it.
 - Embedded mode (`mimiPumpEvents`), for a host with a loop of its own. The raw
   layer has it.
-- Trying macOS.
+- GPU surfaces on macOS and Windows (§5.1), and rendering on one.
 - How an app ships libmitsuami with it.
 - An app's own extension: the generator reads only `registry/`.

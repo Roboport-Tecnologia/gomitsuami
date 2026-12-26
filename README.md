@@ -36,8 +36,8 @@ func main() {
 ```
 
 Work in progress: mitsuami's C API isn't released, and this module isn't either.
-It's tested on Linux, on GTK and on Kirigami, and on Windows, on WinUI. Win32
-lacks a few controls, and macOS hasn't been tried.
+It's tested on Linux (GTK and Kirigami), macOS (AppKit) and Windows (WinUI). On
+Win32, which lacks a few controls, trees and native views don't work yet.
 
 ## Packages
 

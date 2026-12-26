@@ -2,15 +2,17 @@ package mitsuami_test
 
 import (
 	"os"
+	"runtime"
 	"testing"
 
 	mi "github.com/Roboport-Tecnologia/gomitsuami"
 	mt "github.com/Roboport-Tecnologia/gomitsuami/mitsuamitest"
 )
 
-// Broadway has no GPU surfaces: tests/run-wayland.sh runs this on a compositor.
+// On Linux it needs a compositor, as Broadway has no GPU surfaces:
+// tests/run-wayland.sh runs it on one.
 func TestSurface(t *testing.T) {
-	if os.Getenv("GDK_BACKEND") != "wayland" {
+	if runtime.GOOS == "linux" && os.Getenv("GDK_BACKEND") != "wayland" {
 		t.Skip("it needs a compositor: tests/run-wayland.sh")
 	}
 	var surface *mi.NativeSurface
@@ -26,8 +28,17 @@ func TestSurface(t *testing.T) {
 		mi.NewWindowWith(mi.WindowOptions{Title: "Test", Size: mi.Size{Width: 200, Height: 100}}, s)
 	}, func(ui *mt.UI) {
 		ui.Until("the surface", func() bool { return surface != nil })
-		handles, ok := surface.Handles.(mi.WaylandSurface)
-		if !ok || handles.Display == 0 || handles.Surface == 0 || surface.Platform != mi.SurfacePlatformWayland {
+		// Its platform's own handles, none of them null.
+		want, ok := mi.SurfacePlatformUnknown, false
+		switch h := surface.Handles.(type) {
+		case mi.WaylandSurface:
+			want, ok = mi.SurfacePlatformWayland, h.Display != 0 && h.Surface != 0
+		case mi.AppKitSurface:
+			want, ok = mi.SurfacePlatformAppkit, h.View != 0
+		case mi.Win32Surface:
+			want, ok = mi.SurfacePlatformWin32, h.Hwnd != 0 && h.Hinstance != 0
+		}
+		if !ok || surface.Platform != want {
 			t.Errorf("%v: %#v", surface.Platform, surface.Handles)
 		}
 		// Any goroutine may ask: this is the test's.
