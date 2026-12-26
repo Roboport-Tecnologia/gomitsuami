@@ -154,8 +154,10 @@ go vet ./... && go test -count=1 -p 1 -timeout 120s ./...
 
 `examples/showcase` is mitsuami's Rust showcase, its 48 pages, ported from
 pymitsuami's. `TestEveryPageOpens` opens each and fails on any warning of the
-library's; `TestEveryPageUsed` uses every control on each once; `TestFlows` goes
-through a few as a user does. Each platform's option is there in full: mitsuami's
+library's; `TestEveryPageUsed` uses each control that's enabled once; `TestFlows`
+goes through a few as a user does. Four pages have none to use so (Moving rows,
+Menus, Shortcuts, Dragging files out), and are only opened, scrolled and left;
+`TestFlows` has Menus. Each platform's option is there in full: mitsuami's
 Qt and WinUI extensions set a property by name, and GTK and AppKit are called
 through cgo, with nothing linked.
 
@@ -163,8 +165,12 @@ It changed the library: `Layout` and `Lay`, when menus are read, `Destroyed` as
 soon as a node is gone, and menu bars' ids, which a window's shared with the app's.
 
 The GPU page renders on Wayland only, by EGL and OpenGL ES 2 loaded as it runs, so
-the module still depends on nothing. Elsewhere it shows the input it hears. The
-showcase hasn't run on macOS or Windows: it compiles for both.
+the module still depends on nothing. Elsewhere it shows the input it hears.
+
+It passes on macOS, with the library's tests: run on 2026-12-26 by
+mitsuami-mac-agent, `8251f7e` with libmitsuami `25fd1ac`. `TestGPUSurfaceRenders`
+is skipped there, and nobody has looked at what AppKit's options do. It hasn't run
+on Windows: it compiles.
 
 ## 6. What the C API or the registry lacks
 
