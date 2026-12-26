@@ -172,6 +172,9 @@ func (n $T) SetVectorIcon(pathData string, viewBox Rect) {
 // Acquire takes its native surface, once it's ready ([GPUSurface.OnReady]), for
 // a renderer of the app's choice. Release it once what was made on it is gone.
 // Its platform's surface extension must be enabled: see [SurfaceExtensions].
+//
+// Its size may still be 0 by 0 then, as on WinUI: draw once OnResized, or
+// [NativeSurface.Size], gives one.
 func (n $T) Acquire() (*NativeSurface, error) { return acquireSurface(n.handle) }
 `},
 	{"mimiSetTextCursor", `

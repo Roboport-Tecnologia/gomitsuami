@@ -98,6 +98,7 @@ type api struct {
 	props  []prop
 	events []event
 	names  map[string]string // C name to Go name, for the docs.
+	heard  map[string]string // An event's C name, whole or short, to its method.
 }
 
 func upperSnake(camel string) string {
@@ -326,6 +327,13 @@ func (a *api) read() {
 	for _, k := range a.kinds {
 		a.names[k.value] = strings.TrimSuffix(k.goType, "Base")
 	}
+	// The docs name an event whole or by its own words: SURFACE_RESIZED.
+	a.heard = map[string]string{}
+	for _, e := range a.events {
+		whole := e.s.StructureType()
+		a.heard[whole] = a.eventName(e)
+		a.heard[strings.TrimPrefix(whole, "MIMI_TYPE_EVENT_DATA_")] = a.eventName(e)
+	}
 	for c, name := range featureDocs {
 		a.names[c] = name
 	}
@@ -381,6 +389,9 @@ func (a *api) docs(text string) string {
 			return "false"
 		case "NULL", "MIMI_NULL_HANDLE":
 			return "nil"
+		}
+		if name, ok := a.heard[m[1]]; ok && m[2] == "" {
+			return name
 		}
 		if name, ok := a.names[m[1]]; ok {
 			if m[2] != "" {

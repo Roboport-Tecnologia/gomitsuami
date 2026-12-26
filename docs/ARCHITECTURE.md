@@ -134,9 +134,12 @@ passed, none failed, and `TestSurface` was skipped as on Windows. AppKit needs t
 process's main thread: `Run` has it by the `init` that locks it, and in tests
 `mitsuamitest.Main` keeps the main goroutine there and runs each test's app on it.
 
-**Untested on both: GPU surfaces.** `TestSurface` takes their handles now, but it
-hasn't run there since. Nothing has rendered on a surface from Go anywhere: the
-test only acquires one.
+**GPU surfaces**, by `TestSurface` at `4586f51`: it passes on macOS. On WinUI a
+surface has no size until a few milliseconds after it's ready, which the test now
+waits for. On Win32 one that was a window's whole content never heard its size, a
+bug of mitsuami's that this test found, fixed in c-api `ce61b083`. Both are to be
+run again. The test only acquires a surface: nothing has rendered on one from Go,
+on any platform.
 
 On both, with libmitsuami built and `MITSUAMI_LIBRARY` its path, and
 `MIMI_EXTENSION_PATH` the folder of its extras plug-in:
@@ -156,6 +159,6 @@ hears clicks, and which menu each `BUILDS_*` property builds (`target=`).
 - The showcase, ported page by page, as the other bindings have it.
 - Embedded mode (`mimiPumpEvents`), for a host with a loop of its own. The raw
   layer has it.
-- GPU surfaces on macOS and Windows (§5.1), and rendering on one.
+- Rendering on a GPU surface.
 - How an app ships libmitsuami with it.
 - An app's own extension: the generator reads only `registry/`.

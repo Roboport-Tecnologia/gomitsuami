@@ -464,7 +464,8 @@ func acquireSurface(node mimi.Node) (*NativeSurface, error) {
 	return s, nil
 }
 
-// Size is its size now, kept current as the platform lays it out.
+// Size is its size now, kept current as the platform lays it out. It may be 0 by
+// 0 at first, before the platform has: there's nothing to draw on yet.
 func (s *NativeSurface) Size() SurfaceSize {
 	var size mimi.SurfaceSize
 	check(mimi.GetSurfaceSize(s.handle, &size), "mimiGetSurfaceSize")

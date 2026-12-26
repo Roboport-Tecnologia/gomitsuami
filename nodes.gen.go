@@ -1518,7 +1518,7 @@ func (n *Select) SetOptions(value ...string) { n.setStrings(mimi.StringsProperty
 // Selected: The chosen option, tab, document tab or sidebar item; none (-1)
 // only where the platform can show none (a sidebar can, though GTK chooses its
 // first item as the window shows, which the app hears as the user's choice:
-// `SELECTION_CHANGED`).
+// OnSelectionChanged).
 func (n *Select) Selected() int { return first(n.getIndex(mimi.IndexPropertySelected)) }
 
 // SetSelected sets [Select.Selected].
@@ -1576,7 +1576,7 @@ func (n *RadioGroup) SetOptions(value ...string) { n.setStrings(mimi.StringsProp
 // Selected: The chosen option, tab, document tab or sidebar item; none (-1)
 // only where the platform can show none (a sidebar can, though GTK chooses its
 // first item as the window shows, which the app hears as the user's choice:
-// `SELECTION_CHANGED`).
+// OnSelectionChanged).
 func (n *RadioGroup) Selected() int { return first(n.getIndex(mimi.IndexPropertySelected)) }
 
 // SetSelected sets [RadioGroup.Selected].
@@ -2241,7 +2241,7 @@ func (n *Tabs) SetTabIcons(value ...string) { n.setStrings(mimi.StringsPropertyT
 // Selected: The chosen option, tab, document tab or sidebar item; none (-1)
 // only where the platform can show none (a sidebar can, though GTK chooses its
 // first item as the window shows, which the app hears as the user's choice:
-// `SELECTION_CHANGED`).
+// OnSelectionChanged).
 func (n *Tabs) Selected() int { return first(n.getIndex(mimi.IndexPropertySelected)) }
 
 // SetSelected sets [Tabs.Selected].
@@ -2334,7 +2334,7 @@ func (n *DocumentTabs) SetTabTitles(value ...string) {
 // Selected: The chosen option, tab, document tab or sidebar item; none (-1)
 // only where the platform can show none (a sidebar can, though GTK chooses its
 // first item as the window shows, which the app hears as the user's choice:
-// `SELECTION_CHANGED`).
+// OnSelectionChanged).
 func (n *DocumentTabs) Selected() int { return first(n.getIndex(mimi.IndexPropertySelected)) }
 
 // SetSelected sets [DocumentTabs.Selected].
@@ -2487,7 +2487,7 @@ func (n *Sidebar) SetShown(value bool) { n.setBool(mimi.BoolPropertySidebarShown
 // Selected: The chosen option, tab, document tab or sidebar item; none (-1)
 // only where the platform can show none (a sidebar can, though GTK chooses its
 // first item as the window shows, which the app hears as the user's choice:
-// `SELECTION_CHANGED`).
+// OnSelectionChanged).
 func (n *Sidebar) Selected() int { return first(n.getIndex(mimi.IndexPropertySelected)) }
 
 // SetSelected sets [Sidebar.Selected].
@@ -2524,7 +2524,7 @@ func (n *Sidebar) OnShownChanged(handler func(shown bool)) (remove func()) {
 
 // OnItemActivated: The user activated a sidebar's item (a double-click, or
 // Return) where the platform's sidebars have it: `index` counts its items
-// across its sections. Choosing one is [mimi.TypeEventDataSelectionChanged].
+// across its sections. Choosing one is OnSelectionChanged.
 //
 // It adds a handler, and gives what takes it away again.
 func (n *Sidebar) OnItemActivated(handler func(index int)) (remove func()) {
@@ -2560,14 +2560,14 @@ func (n *GPUSurface) TakesInput() bool { return first(n.getBool(mimi.BoolPropert
 func (n *GPUSurface) SetTakesInput(value bool) { n.setBool(mimi.BoolPropertyTakesInput, value) }
 
 // PointerLock: A GPU surface hides and holds the cursor, reporting its moves as
-// `SURFACE_MOTION`; the platform may end it (`POINTER_LOCK_ENDED`).
+// OnMotion; the platform may end it (OnPointerLockEnded).
 func (n *GPUSurface) PointerLock() bool { return first(n.getBool(mimi.BoolPropertyPointerLock)) }
 
 // SetPointerLock sets [GPUSurface.PointerLock].
 func (n *GPUSurface) SetPointerLock(value bool) { n.setBool(mimi.BoolPropertyPointerLock, value) }
 
 // KeyboardGrab: A GPU surface takes every key, the system's shortcuts too as
-// far as the platform lets an app, while it has focus (`KEYBOARD_GRAB_ENDED`).
+// far as the platform lets an app, while it has focus (OnKeyboardGrabEnded).
 func (n *GPUSurface) KeyboardGrab() bool { return first(n.getBool(mimi.BoolPropertyKeyboardGrab)) }
 
 // SetKeyboardGrab sets [GPUSurface.KeyboardGrab].
@@ -2612,7 +2612,7 @@ func (n *GPUSurface) OnFocusChanged(handler func(focused bool)) (remove func()) 
 
 // OnReady: The surface exists: get its native handles (through its platform's
 // surface extension) and make the app's GPU surface on it. Sent once, before
-// any `SURFACE_RESIZED`; its size may still be empty.
+// any OnResized; its size may still be empty.
 //
 // It adds a handler, and gives what takes it away again.
 func (n *GPUSurface) OnReady(handler func(size SurfaceSize)) (remove func()) {
@@ -2703,8 +2703,8 @@ func (n *GPUSurface) OnMotion(handler func(delta Point)) (remove func()) {
 }
 
 // OnRawMotion: While the pointer is locked: how far the mouse moved, in the
-// device's own counts, before the host's acceleration, sent with
-// `SURFACE_MOTION` for an app that applies its own (a game's camera).
+// device's own counts, before the host's acceleration, sent with OnMotion for
+// an app that applies its own (a game's camera).
 //
 // It adds a handler, and gives what takes it away again.
 func (n *GPUSurface) OnRawMotion(handler func(delta Point)) (remove func()) {
@@ -2739,6 +2739,9 @@ func (n *GPUSurface) SetCursorImage(pixels Pixels, hotspot Point) {
 // Acquire takes its native surface, once it's ready ([GPUSurface.OnReady]), for
 // a renderer of the app's choice. Release it once what was made on it is gone.
 // Its platform's surface extension must be enabled: see [SurfaceExtensions].
+//
+// Its size may still be 0 by 0 then, as on WinUI: draw once OnResized, or
+// [NativeSurface.Size], gives one.
 func (n *GPUSurface) Acquire() (*NativeSurface, error) { return acquireSurface(n.handle) }
 
 // SetTextCursor says where its caret is, in points from its top left, so that an

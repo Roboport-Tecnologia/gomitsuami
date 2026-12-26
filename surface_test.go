@@ -41,6 +41,8 @@ func TestSurface(t *testing.T) {
 		if !ok || surface.Platform != want {
 			t.Errorf("%v: %#v", surface.Platform, surface.Handles)
 		}
+		// WinUI lays it out after it's ready.
+		ui.Until("its size", func() bool { return surface.Size().Width > 0 })
 		// Any goroutine may ask: this is the test's.
 		if size := surface.Size(); size.Width <= 0 || size.Scale <= 0 {
 			t.Errorf("its size is %+v", size)
