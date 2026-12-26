@@ -114,14 +114,13 @@ libmitsuami `731ece9` (`win32-fallback`), Go 1.26.1 and MinGW-w64's gcc 13.2.0
 (UCRT). cgo needs such a compiler and libmitsuami is MSVC's, but they never link:
 the DLL is loaded as the app runs and called by the C ABI both share.
 
-| Toolkit | Passed | Failed | Skipped |
-|---|---|---|---|
-| WinUI | 30 | 0 | 1 |
-| Win32 | 28 | 2 | 1 |
+| Toolkit | Passed | Failed |
+|---|---|---|
+| WinUI | 31 | 0 |
+| Win32 | 29 | 2 |
 
-`TestRequests` is counted as it passed at `826aee8`, run alone: in the full run it
-failed for a path that Windows can't have. `TestSurface` was skipped, as it
-was written for Wayland. What fails on Win32 are its own gaps (mitsuami's
+Two are counted as they passed since, run alone: `TestRequests` at `826aee8`, and
+`TestSurface` at `e287089` with libmitsuami `52fd5e3`. What fails on Win32 are its own gaps (mitsuami's
 `docs/ARCHITECTURE.md`, "Known gaps"). They stay failing, as in mitsuami's tests,
 until they're filled:
 
@@ -130,16 +129,15 @@ until they're filled:
 
 **macOS** works. Run on 2026-12-26 by mitsuami-mac-agent: `826aee8` with
 libmitsuami `7f77f71`, Go 1.27.5 on arm64 and Xcode's command line tools. 30
-passed, none failed, and `TestSurface` was skipped as on Windows. AppKit needs the
+passed and none failed; `TestSurface` passed since, at `4586f51`. AppKit needs the
 process's main thread: `Run` has it by the `init` that locks it, and in tests
 `mitsuamitest.Main` keeps the main goroutine there and runs each test's app on it.
 
-**GPU surfaces**, by `TestSurface` at `4586f51`: it passes on macOS. On WinUI a
-surface has no size until a few milliseconds after it's ready, which the test now
-waits for. On Win32 one that was a window's whole content never heard its size, a
-bug of mitsuami's that this test found, fixed in c-api `ce61b083`. Both are to be
-run again. The test only acquires a surface: nothing has rendered on one from Go,
-on any platform.
+**GPU surfaces** pass `TestSurface` on every toolkit. On WinUI one has no size
+until a few milliseconds after it's ready, which the test waits for. On Win32 one
+that was a window's whole content never heard its size, a bug of mitsuami's that
+the test found (fixed in c-api `ce61b083`). The test only acquires a surface:
+nothing has rendered on one from Go, on any platform.
 
 On both, with libmitsuami built and `MITSUAMI_LIBRARY` its path, and
 `MIMI_EXTENSION_PATH` the folder of its extras plug-in:
