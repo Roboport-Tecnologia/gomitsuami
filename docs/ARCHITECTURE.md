@@ -116,13 +116,14 @@ the DLL is loaded as the app runs and called by the C ABI both share.
 
 | Toolkit | Passed | Failed | Skipped |
 |---|---|---|---|
-| WinUI | 29 | 1 | 1 |
-| Win32 | 27 | 3 | 1 |
+| WinUI | 30 | 0 | 1 |
+| Win32 | 28 | 2 | 1 |
 
-`TestSurface` is skipped, as it's written for Wayland. `TestRequests` failed on
-both for a path that Windows can't have, fixed since and to be run again. The
-others are Win32's own gaps (mitsuami's `docs/ARCHITECTURE.md`, "Known gaps").
-They stay failing, as in mitsuami's tests, until they're filled:
+`TestRequests` is counted as it passed at `826aee8`, run alone: in the full run it
+failed for a path that Windows can't have. `TestSurface` is skipped, as it's
+written for Wayland. What fails on Win32 are its own gaps (mitsuami's
+`docs/ARCHITECTURE.md`, "Known gaps"). They stay failing, as in mitsuami's tests,
+until they're filled:
 
 - `TestTreeView`: Win32 has no tree yet.
 - `TestPanics/native_view`: Win32 has no native views.
