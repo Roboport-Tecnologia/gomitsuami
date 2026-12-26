@@ -20,7 +20,7 @@ if [ "$(uname -s)" = Linux ]; then
     export XDG_RUNTIME_DIR="$runtime"
     gtk4-broadwayd --unixsocket "$runtime/http" :5 >"$runtime/log" 2>&1 &
     broadway=$!
-    trap 'status=$?; kill $broadway 2>/dev/null; wait $broadway 2>/dev/null || :; rm -rf "$runtime"; exit $status' EXIT
+    trap 'status=$?; kill $broadway 2>/dev/null || :; wait $broadway 2>/dev/null || :; rm -rf "$runtime"; exit $status' EXIT
     for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
         [ -S "$runtime/broadway6.socket" ] && break
         sleep 0.1
