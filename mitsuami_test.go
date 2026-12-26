@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -382,6 +383,12 @@ func TestTreeView(t *testing.T) {
 }
 
 func TestRequests(t *testing.T) {
+	// A name that isn't UTF-8, as each platform can have one: any bytes on Unix,
+	// and on Windows, whose paths are WTF-8 here, a lone surrogate.
+	odd := "/ç\xff"
+	if runtime.GOOS == "windows" {
+		odd = "/ç\xed\xa0\x80"
+	}
 	var answers []string
 	mt.Run(t, mt.Options{Scripted: true}, func() {
 		w := mi.NewWindow("Test")
@@ -405,9 +412,9 @@ func TestRequests(t *testing.T) {
 		ctx := context.Background()
 		open := mi.OpenFiles(mi.OpenDialog{Flags: mi.OpenFileDialogMultiple,
 			Filters: []mi.FileFilter{{Name: "Text", Extensions: []string{"txt"}}}})
-		ui.Request(mi.ScriptedRequestKindOpenFile).Open("/a b", "/ç\xff")
+		ui.Request(mi.ScriptedRequestKindOpenFile).Open("/a b", odd)
 		paths, err := open.Wait(ctx)
-		equal(t, "paths", paths, []string{"/a b", "/ç\xff"})
+		equal(t, "paths", paths, []string{"/a b", odd})
 		equal(t, "error", err, nil)
 
 		if _, err := mi.SetClipboardText("copied").Wait(ctx); err != nil {

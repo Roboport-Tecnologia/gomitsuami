@@ -107,20 +107,30 @@ Run on 2026-12-26 on Linux, with libmitsuami `89e94e4`: everything on GTK
 (Broadway) and Kirigami (offscreen); on GTK also with `-race`, and with `GOGC=1`
 and `GOEXPERIMENT=cgocheck2`; the GPU surface test on a headless sway, on both.
 
-### 5.1 macOS and Windows: untested
+### 5.1 Windows and macOS
 
-Nothing here has run on either. What's expected, and to try first:
+**Windows** works. Run on 2026-12-26 by mitsuami-windows-agent: `39f9119` with
+libmitsuami `731ece9` (`win32-fallback`), Go 1.26.1 and MinGW-w64's gcc 13.2.0
+(UCRT). cgo needs such a compiler and libmitsuami is MSVC's, but they never link:
+the DLL is loaded as the app runs and called by the C ABI both share.
 
-- **macOS.** AppKit needs the process's main thread. `Run` has it by the `init`
-  that locks it. In tests `mitsuamitest.Main`, a package's `TestMain`, keeps the
-  main goroutine there and runs each test's app on it, and the test functions on
-  others. It needs Xcode's command line tools. Windows show for a moment.
-- **Windows.** cgo needs a MinGW-style compiler (MinGW-w64's gcc, or llvm-mingw),
-  and libmitsuami is MSVC's. They never link: the DLL is loaded as the app runs
-  and called by the C ABI, which both share on 64-bit. That's the first thing to
-  see work. The toolkit is WinUI or Win32, and Win32 lacks some widgets
-  (mitsuami's `docs/ARCHITECTURE.md`, the Win32 backend's "Known gaps"), so tests
-  that use them may fail there.
+| Toolkit | Passed | Failed | Skipped |
+|---|---|---|---|
+| WinUI | 29 | 1 | 1 |
+| Win32 | 27 | 3 | 1 |
+
+`TestSurface` is skipped, as it's written for Wayland. `TestRequests` failed on
+both for a path that Windows can't have, fixed since and to be run again. The
+others are Win32's own gaps (mitsuami's `docs/ARCHITECTURE.md`, "Known gaps").
+They stay failing, as in mitsuami's tests, until they're filled:
+
+- `TestTreeView`: Win32 has no tree yet.
+- `TestPanics/native_view`: Win32 has no native views.
+
+**macOS** hasn't been tried. AppKit needs the process's main thread. `Run` has it
+by the `init` that locks it. In tests `mitsuamitest.Main`, a package's `TestMain`,
+keeps the main goroutine there and runs each test's app on it, and the test
+functions on others. It needs Xcode's command line tools.
 
 On both, with libmitsuami built and `MITSUAMI_LIBRARY` its path, and
 `MIMI_EXTENSION_PATH` the folder of its extras plug-in:
@@ -140,6 +150,6 @@ hears clicks, and which menu each `BUILDS_*` property builds (`target=`).
 - The showcase, ported page by page, as the other bindings have it.
 - Embedded mode (`mimiPumpEvents`), for a host with a loop of its own. The raw
   layer has it.
-- Trying macOS and Windows. cgo on Windows needs MinGW's gcc or clang.
+- Trying macOS.
 - How an app ships libmitsuami with it.
 - An app's own extension: the generator reads only `registry/`.

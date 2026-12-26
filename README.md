@@ -36,7 +36,8 @@ func main() {
 ```
 
 Work in progress: mitsuami's C API isn't released, and this module isn't either.
-It's tested on Linux only so far, on GTK and on Kirigami.
+It's tested on Linux, on GTK and on Kirigami, and on Windows, on WinUI. Win32
+lacks a few controls, and macOS hasn't been tried.
 
 ## Packages
 
@@ -51,7 +52,8 @@ It's tested on Linux only so far, on GTK and on Kirigami.
 
 ## Requirements
 
-- Go 1.26, and a C compiler for cgo. Building needs no libmitsuami: the headers
+- Go 1.26, and a C compiler for cgo: on Windows MinGW-w64's gcc or llvm-mingw, as
+  cgo can't use MSVC. Building needs no libmitsuami: the headers
   are here.
 - Running needs libmitsuami 1.x. The file `MITSUAMI_LIBRARY` names is taken, else
   a copy beside the program (or in its `../lib`, or a macOS bundle's
