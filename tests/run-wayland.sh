@@ -1,0 +1,36 @@
+#!/bin/sh
+# The tests on a compositor, a private headless sway, for what Broadway can't
+# show: GPU surfaces. Nothing opens on the desktop.
+#
+#   MITSUAMI_LIBRARY=/path/to/libmitsuami.so tests/run-wayland.sh [go test's arguments]
+#
+# Without arguments, the GPU surface tests.
+set -e
+cd "$(dirname "$0")/.."
+if [ -n "$MITSUAMI_LIBRARY" ] && [ -z "$MIMI_EXTENSION_PATH" ]; then
+    built="$(dirname "$MITSUAMI_LIBRARY")"
+    if ls "$built"/*mitsuami_extras* >/dev/null 2>&1; then
+        export MIMI_EXTENSION_PATH="$built"
+    fi
+fi
+
+# A runtime folder of its own, so its socket can't be another compositor's.
+work="$(mktemp -d)"
+chmod 700 "$work"
+export XDG_RUNTIME_DIR="$work"
+: >"$work/config"
+unset DISPLAY WAYLAND_DISPLAY SWAYSOCK
+WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 sway -c "$work/config" >"$work/log" 2>&1 &
+sway=$!
+trap 'kill $sway 2>/dev/null; wait $sway 2>/dev/null; rm -rf "$work"' EXIT
+display=
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+    sleep 0.2
+    display="$(ls "$work" | grep -E '^wayland-[0-9]+$' | head -n 1)"
+    [ -n "$display" ] && break
+done
+[ -n "$display" ] || { cat "$work/log" >&2; echo "headless sway didn't start" >&2; exit 1; }
+export GDK_BACKEND=wayland WAYLAND_DISPLAY="$display"
+export MITSUAMI_BACKEND="${MITSUAMI_BACKEND:-gtk}"
+[ $# -gt 0 ] || set -- -run TestSurface -v .
+go test -count=1 -timeout 60s "$@"

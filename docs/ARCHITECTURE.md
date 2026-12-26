@@ -1,0 +1,131 @@
+# Architecture
+
+## 1. Layers
+
+```
+ Go app
+ ─────────────────────────
+ mitsuami       a type per kind of node, handlers, requests, the app's goroutine
+ ─────────────────────────
+ mimi           mimi*, one to one, in Go's names
+ bridge.gen.c   a table of the library's functions, checked by the C compiler
+ ─────────────────────────
+ libmitsuami    the core, the platform's extensions, plug-ins
+```
+
+On libmitsuami, as the other bindings are: one core per process, extensions
+through `mimiGetInstanceProcAddr`, and a registry to generate from.
+
+## 2. The raw layer
+
+**cgo, linking nothing.** The library is loaded as the app runs (`mimi.Load`), so
+an app builds without it, and can ship it beside itself. `bridge.gen.c` includes
+the header, holds a table of its `PFN_*`s and has a C function per command that
+calls through it. A missing function gives `MIMI_ERROR_FUNCTION_UNSUPPORTED`, as
+the library does for an extension that isn't enabled. An extension's functions
+are taken as an instance enables it, and forgotten as it's destroyed.
+
+Not purego: it would spare a C compiler, but nothing would check a signature or a
+layout, and callbacks with structs by value depend on each platform's ABI.
+
+**Go's own structs**, not cgo's, as cgo's types can't be used from another
+package. The generator computes each layout. Go's compiler checks the Go struct
+against it (`types.gen.go`'s end) and C's checks the header's (`bridge.gen.c`'s),
+with every constant's value.
+
+**What crosses the bridge:**
+
+- A handle and a `void *` are `uintptr`. They're ids, the app's numbers and the
+  platform's objects: in a Go pointer the garbage collector would trip on them.
+- A struct by value goes by its address, so its C type stays in C.
+- A pointer to what holds no pointers goes as `uint8_t *`. cgo checks what a
+  `void *` argument is in for Go pointers, all of it, so `&s.count` would be
+  refused for `s`'s other fields. `TestOutputBesidePointers` holds it.
+- What a struct points to is C memory, from an `Arena`: calloc'd blocks, freed
+  together. `runtime.Pinner` would do, but strings are copied for their NUL
+  anyway.
+
+**Callbacks** are a pair: a static C function per `PFN_*`, and a `userData` that
+is a `cgo.Handle` to the Go function. Those without a userData (a plug-in's
+`mimiExtensionMain`) have no Go side: writing plug-ins in Go isn't bound.
+
+## 3. Package mitsuami
+
+- **A type per kind** that embeds `NodeBase`, with the properties and events the
+  registry gives the kind. A property is `Enabled()` and `SetEnabled(v)`. One the
+  platform picks until it's set gives `(value, set)`.
+- **`Node` is an interface with one method, `Base`**, so a type of the app's that
+  embeds a control is a node too. That's how a control is made of others.
+- **Setters, not options.** Go has no keyword arguments, and functional options
+  for some 90 properties would be a second name for each. `With` sets a node up
+  in place.
+- **Lengths are interfaces** (`Lengther`, `Edger`, `Tracker`), so
+  `SetGap(SpacingMd)`, `SetPadding(Points(8))` and `SetGridColumns(Fr(1),
+  MaxContent)` all read as they should, and a bare number doesn't compile: it
+  would hide its unit.
+- **Handlers add.** `OnClicked(f)` gives what takes `f` away. A property that has
+  a node send an event (`enabledby`) is on while there's a handler, and isn't
+  exposed.
+- **A refused call panics**, with the messenger's words. The API's own design
+  calls these programming mistakes, and an error from each of hundreds of setters
+  would go unread. What a right program can meet gives an error.
+- **A handler's panic** is recovered at the callback, the app ends, and `Run`
+  panics with it and its stack. `App.OnPanic` takes it instead. A build or draw
+  callback may not call `mimiRequestExit`, so ending is posted.
+- **Lifetimes are explicit.** The tree owns its nodes, and a loose one lives until
+  `Destroy`. pymitsuami destroys a loose node as its object is collected. Go
+  could, by a weak table and a cleanup that posts, but when that runs is less
+  sure than CPython's counts, and a closure keeps more alive than it looks to.
+  The library warns about nodes left out as the app ends.
+- **Rows are generic**: `ListView[T]`. An item is the same as another by `Key`,
+  or by itself. T isn't `comparable`, as an item with a slice in it is common and
+  has a key.
+- **Menus follow state** by `Update` on an item or a submenu, called on a copy
+  each time the menu is read. They're read again after any event the app's code
+  handled, and sent only if something changed. Python's items take a value or a
+  function for each field: Go has no such union.
+
+## 4. Goroutines
+
+- The main goroutine is locked to the main thread by an `init`, and `Run` gives it
+  to the platform's loop. No other goroutine can be on that thread, so
+  `mimiIsInstanceThread` tells the app's goroutine from others.
+- `Post` and `Do` go through `mimiPostCallback`, not `mimiPostEvent`, whose event
+  is the app's. Posted functions wait in a Go slice, so an app that ends leaks no
+  handle.
+- Requests and timers are heard by listeners of their own, not the app's
+  callback.
+- A `Request` can be made on any goroutine. `Then` is for the app's, `Wait(ctx)`
+  for others. `Wait` on the app's would never return, so it panics.
+
+## 5. Tests
+
+`mitsuamitest` gives each test's app the main goroutine and the test its own, so
+`t.Fatal` never unwinds a callback. Finding waits, so there are no sleeps.
+
+Run on 2026-12-26 with libmitsuami `2dc29ae`, Linux: everything on GTK (Broadway)
+and Kirigami (offscreen), with `-race`, and with `GOGC=1` and
+`GOEXPERIMENT=cgocheck2`; the GPU surface test on a headless sway. macOS and
+Windows haven't been tried, not even built.
+
+## 6. What the C API or the registry lacks
+
+- **A single click on a box.** `MIMI_ROP_testing` has `mimiDoubleClickROP` and
+  `mimiClickAtROP` (drawn nodes only), and `ACTIVATE` is refused by a container
+  with `CLICKABLE`. Rust's kit clicks one with `SyntheticInput::SingleClick`. So
+  a test can't press one, and `OnClicked` on a box is untested here
+  (`TestBoxClicked` is skipped). Proposed: `mimiClickROP(node)`. mitsuami-agent
+  confirmed the gap (2026-12-26); a new call is the user's to decide.
+- **Which property builds which menu.** `BUILDS_CONTEXT_MENU` and
+  `BUILDS_BUTTON_MENU` are both in `MENU_OPENING`'s `enabledby`, and nothing says
+  which `MimiMenuTarget` each is for. `menuBuilders` in `internal/gen/api.go` is
+  a table meanwhile. mitsuami-agent is adding `target=` to both values.
+
+## 7. Left
+
+- The showcase, ported page by page, as the other bindings have it.
+- Embedded mode (`mimiPumpEvents`), for a host with a loop of its own. The raw
+  layer has it.
+- Trying macOS and Windows. cgo on Windows needs MinGW's gcc or clang.
+- How an app ships libmitsuami with it.
+- An app's own extension: the generator reads only `registry/`.
