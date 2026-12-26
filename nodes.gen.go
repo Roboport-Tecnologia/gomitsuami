@@ -494,6 +494,178 @@ func (n *NodeBase) SetAlignContent(value Justify) {
 	n.setLayout(mimi.LayoutInfo{Mask: mimi.LayoutAlignContentBit, AlignContent: mimi.Justify(value)})
 }
 
+// Layout is several of a node's layout's fields, to set at once by
+// [NodeBase.SetLayout]. One left zero stays as it is: to set a field back to
+// zero, use its own setter.
+type Layout struct {
+	Direction      LayoutDirection
+	Wrap           bool
+	Gap            Lengther
+	RowGap         Lengther
+	ColumnGap      Lengther
+	Padding        Edger
+	Margin         Edger
+	Width          Lengther
+	Height         Lengther
+	MinWidth       Lengther
+	MinHeight      Lengther
+	MaxWidth       Lengther
+	MaxHeight      Lengther
+	Basis          Lengther
+	Grow           float64
+	Shrink         float64
+	AlignItems     Align
+	AlignSelf      Align
+	JustifyContent Justify
+	Position       Position
+	Inset          Edger
+	GridRows       []Tracker
+	GridColumns    []Tracker
+	Hidden         bool
+	GridRow        GridPlacement
+	GridColumn     GridPlacement
+	AspectRatio    float64
+	JustifySelf    Align
+	Display        Display
+	AlignContent   Justify
+}
+
+// SetLayout sets the layout's fields that aren't zero.
+func (n *NodeBase) SetLayout(l Layout) {
+	var c mimi.Arena
+	defer c.Free()
+	var info mimi.LayoutInfo
+	// Fields that share a bit are set together: those not given, as they are.
+	now := n.layout()
+	info.Position = now.Position
+	info.Inset = now.Inset
+	if l.Direction != 0 {
+		info.Mask |= mimi.LayoutDirectionBit
+		info.Direction = mimi.LayoutDirection(l.Direction)
+	}
+	if l.Wrap {
+		info.Mask |= mimi.LayoutWrapBit
+		info.Wrap = mimi.True
+	}
+	if l.Gap != nil {
+		info.Mask |= mimi.LayoutGapBit
+		info.Gap = l.Gap.Length().c()
+	}
+	if l.RowGap != nil {
+		info.Mask |= mimi.LayoutRowGapBit
+		info.RowGap = l.RowGap.Length().c()
+	}
+	if l.ColumnGap != nil {
+		info.Mask |= mimi.LayoutColumnGapBit
+		info.ColumnGap = l.ColumnGap.Length().c()
+	}
+	if l.Padding != nil {
+		info.Mask |= mimi.LayoutPaddingBit
+		info.Padding = l.Padding.Edges().c()
+	}
+	if l.Margin != nil {
+		info.Mask |= mimi.LayoutMarginBit
+		info.Margin = l.Margin.Edges().c()
+	}
+	if l.Width != nil {
+		info.Mask |= mimi.LayoutWidthBit
+		info.Width = l.Width.Length().c()
+	}
+	if l.Height != nil {
+		info.Mask |= mimi.LayoutHeightBit
+		info.Height = l.Height.Length().c()
+	}
+	if l.MinWidth != nil {
+		info.Mask |= mimi.LayoutMinWidthBit
+		info.MinWidth = l.MinWidth.Length().c()
+	}
+	if l.MinHeight != nil {
+		info.Mask |= mimi.LayoutMinHeightBit
+		info.MinHeight = l.MinHeight.Length().c()
+	}
+	if l.MaxWidth != nil {
+		info.Mask |= mimi.LayoutMaxWidthBit
+		info.MaxWidth = l.MaxWidth.Length().c()
+	}
+	if l.MaxHeight != nil {
+		info.Mask |= mimi.LayoutMaxHeightBit
+		info.MaxHeight = l.MaxHeight.Length().c()
+	}
+	if l.Basis != nil {
+		info.Mask |= mimi.LayoutBasisBit
+		info.Basis = l.Basis.Length().c()
+	}
+	if l.Grow != 0 {
+		info.Mask |= mimi.LayoutGrowBit
+		info.Grow = float32(l.Grow)
+	}
+	if l.Shrink != 0 {
+		info.Mask |= mimi.LayoutShrinkBit
+		info.Shrink = float32(l.Shrink)
+	}
+	if l.AlignItems != 0 {
+		info.Mask |= mimi.LayoutAlignItemsBit
+		info.AlignItems = mimi.Align(l.AlignItems)
+	}
+	if l.AlignSelf != 0 {
+		info.Mask |= mimi.LayoutAlignSelfBit
+		info.AlignSelf = mimi.Align(l.AlignSelf)
+	}
+	if l.JustifyContent != 0 {
+		info.Mask |= mimi.LayoutJustifyContentBit
+		info.JustifyContent = mimi.Justify(l.JustifyContent)
+	}
+	if l.Position != 0 {
+		info.Mask |= mimi.LayoutPositionBit
+		info.Position = mimi.Position(l.Position)
+	}
+	if l.Inset != nil {
+		info.Mask |= mimi.LayoutPositionBit
+		info.Inset = l.Inset.Edges().c()
+	}
+	if l.GridRows != nil {
+		info.Mask |= mimi.LayoutGridRowsBit
+		info.GridRows = tracksC(&c, l.GridRows)
+		info.GridRowCount = uint32(len(l.GridRows))
+	}
+	if l.GridColumns != nil {
+		info.Mask |= mimi.LayoutGridColumnsBit
+		info.GridColumns = tracksC(&c, l.GridColumns)
+		info.GridColumnCount = uint32(len(l.GridColumns))
+	}
+	if l.Hidden {
+		info.Mask |= mimi.LayoutHiddenBit
+		info.Hidden = mimi.True
+	}
+	if l.GridRow != (GridPlacement{}) {
+		info.Mask |= mimi.LayoutGridRowBit
+		info.GridRow = l.GridRow.c()
+	}
+	if l.GridColumn != (GridPlacement{}) {
+		info.Mask |= mimi.LayoutGridColumnBit
+		info.GridColumn = l.GridColumn.c()
+	}
+	if l.AspectRatio != 0 {
+		info.Mask |= mimi.LayoutAspectRatioBit
+		info.AspectRatio = float32(l.AspectRatio)
+	}
+	if l.JustifySelf != 0 {
+		info.Mask |= mimi.LayoutJustifySelfBit
+		info.JustifySelf = mimi.Align(l.JustifySelf)
+	}
+	if l.Display != 0 {
+		info.Mask |= mimi.LayoutDisplayBit
+		info.Display = mimi.Display(l.Display)
+	}
+	if l.AlignContent != 0 {
+		info.Mask |= mimi.LayoutAlignContentBit
+		info.AlignContent = mimi.Justify(l.AlignContent)
+	}
+	if info.Mask != 0 {
+		n.setLayout(info)
+	}
+}
+
 // Container: A box that lays out its children: a column unless its layout says
 // otherwise.
 type Container struct{ NodeBase }
@@ -3304,278 +3476,236 @@ func (n *NodeBase) dispatch(event *mimi.EventDataBaseHeader) {
 		e := (*mimi.EventDataDrawnPointer)(unsafe.Pointer(event))
 		v0, v1 := PointerKind(e.Kind), pointFrom(e.Position)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(PointerKind, Point))(v0, v1)
 		}
 	case mimi.TypeEventDataDrawnAction:
 		e := (*mimi.EventDataDrawnAction)(unsafe.Pointer(event))
 		v0, v1 := DrawnAction(e.Action), mimi.GoString(e.Value)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(DrawnAction, string))(v0, v1)
 		}
 	case mimi.TypeEventDataClicked:
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func())()
 		}
 	case mimi.TypeEventDataDoubleClicked:
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func())()
 		}
 	case mimi.TypeEventDataTextChanged:
 		e := (*mimi.EventDataTextChanged)(unsafe.Pointer(event))
 		v0 := mimi.GoString(e.Text)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(string))(v0)
 		}
 	case mimi.TypeEventDataToggled:
 		e := (*mimi.EventDataToggled)(unsafe.Pointer(event))
 		v0 := e.Checked.Bool()
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(bool))(v0)
 		}
 	case mimi.TypeEventDataNumberChanged:
 		e := (*mimi.EventDataNumberChanged)(unsafe.Pointer(event))
 		v0 := float64(e.Value)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(float64))(v0)
 		}
 	case mimi.TypeEventDataSelectionChanged:
 		e := (*mimi.EventDataSelectionChanged)(unsafe.Pointer(event))
 		v0 := int(e.Index)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(int))(v0)
 		}
 	case mimi.TypeEventDataColorChanged:
 		e := (*mimi.EventDataColorChanged)(unsafe.Pointer(event))
 		v0 := colorFrom(e.Color)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(Color))(v0)
 		}
 	case mimi.TypeEventDataSubmitted:
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func())()
 		}
 	case mimi.TypeEventDataSearched:
 		e := (*mimi.EventDataSearched)(unsafe.Pointer(event))
 		v0 := mimi.GoString(e.Text)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(string))(v0)
 		}
 	case mimi.TypeEventDataSuggestionChosen:
 		e := (*mimi.EventDataSuggestionChosen)(unsafe.Pointer(event))
 		v0 := int(e.Index)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(int))(v0)
 		}
 	case mimi.TypeEventDataFocusChanged:
 		e := (*mimi.EventDataFocusChanged)(unsafe.Pointer(event))
 		v0 := e.Focused.Bool()
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(bool))(v0)
 		}
 	case mimi.TypeEventDataHoverChanged:
 		e := (*mimi.EventDataHoverChanged)(unsafe.Pointer(event))
 		v0 := e.Hovered.Bool()
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(bool))(v0)
 		}
 	case mimi.TypeEventDataScrolled:
 		e := (*mimi.EventDataScrolled)(unsafe.Pointer(event))
 		v0 := pointFrom(e.Offset)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(Point))(v0)
 		}
 	case mimi.TypeEventDataPopoverShownChanged:
 		e := (*mimi.EventDataPopoverShownChanged)(unsafe.Pointer(event))
 		v0 := e.Shown.Bool()
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(bool))(v0)
 		}
 	case mimi.TypeEventDataTabCloseRequested:
 		e := (*mimi.EventDataTabCloseRequested)(unsafe.Pointer(event))
 		v0 := int(e.Index)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(int))(v0)
 		}
 	case mimi.TypeEventDataTabMoved:
 		e := (*mimi.EventDataTabMoved)(unsafe.Pointer(event))
 		v0, v1 := int(e.FromIndex), int(e.ToIndex)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(int, int))(v0, v1)
 		}
 	case mimi.TypeEventDataNewTabRequested:
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func())()
 		}
 	case mimi.TypeEventDataWindowCloseRequested:
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func())()
 		}
 	case mimi.TypeEventDataWindowResized:
 		e := (*mimi.EventDataWindowResized)(unsafe.Pointer(event))
 		v0 := sizeFrom(e.Size)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(Size))(v0)
 		}
 	case mimi.TypeEventDataWindowActiveChanged:
 		e := (*mimi.EventDataWindowActiveChanged)(unsafe.Pointer(event))
 		v0 := e.Active.Bool()
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(bool))(v0)
 		}
 	case mimi.TypeEventDataWindowFullScreenChanged:
 		e := (*mimi.EventDataWindowFullScreenChanged)(unsafe.Pointer(event))
 		v0 := e.FullScreen.Bool()
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(bool))(v0)
 		}
 	case mimi.TypeEventDataWindowMaximizedChanged:
 		e := (*mimi.EventDataWindowMaximizedChanged)(unsafe.Pointer(event))
 		v0 := e.Maximized.Bool()
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(bool))(v0)
 		}
 	case mimi.TypeEventDataWindowFrameChanged:
 		e := (*mimi.EventDataWindowFrameChanged)(unsafe.Pointer(event))
 		v0, v1 := rectFrom(e.Frame), e.HasPosition.Bool()
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(Rect, bool))(v0, v1)
 		}
 	case mimi.TypeEventDataNodeResized:
 		e := (*mimi.EventDataNodeResized)(unsafe.Pointer(event))
 		v0 := sizeFrom(e.Size)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(Size))(v0)
 		}
 	case mimi.TypeEventDataSidebarShownChanged:
 		e := (*mimi.EventDataSidebarShownChanged)(unsafe.Pointer(event))
 		v0 := e.Shown.Bool()
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(bool))(v0)
 		}
 	case mimi.TypeEventDataSidebarItemActivated:
 		e := (*mimi.EventDataSidebarItemActivated)(unsafe.Pointer(event))
 		v0 := int(e.Index)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(int))(v0)
 		}
 	case mimi.TypeEventDataSurfaceReady:
 		e := (*mimi.EventDataSurfaceReady)(unsafe.Pointer(event))
 		v0 := surfaceSizeFrom(e.Size)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(SurfaceSize))(v0)
 		}
 	case mimi.TypeEventDataSurfaceResized:
 		e := (*mimi.EventDataSurfaceResized)(unsafe.Pointer(event))
 		v0 := surfaceSizeFrom(e.Size)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(SurfaceSize))(v0)
 		}
 	case mimi.TypeEventDataSurfaceKey:
 		e := (*mimi.EventDataSurfaceKey)(unsafe.Pointer(event))
 		v0, v1, v2, v3, v4, v5, v6 := KeyCode(e.KeyCode), int(e.NativeCode), e.Pressed.Bool(), e.Repeat.Bool(), KeyModifierFlags(e.Modifiers), mimi.GoString(e.Text), int(e.Unmodified)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(KeyCode, int, bool, bool, KeyModifierFlags, string, int))(v0, v1, v2, v3, v4, v5, v6)
 		}
 	case mimi.TypeEventDataSurfaceText:
 		e := (*mimi.EventDataSurfaceText)(unsafe.Pointer(event))
 		v0 := mimi.GoString(e.Text)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(string))(v0)
 		}
 	case mimi.TypeEventDataSurfacePreedit:
 		e := (*mimi.EventDataSurfacePreedit)(unsafe.Pointer(event))
 		v0, v1 := mimi.GoString(e.Text), int(e.Cursor)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(string, int))(v0, v1)
 		}
 	case mimi.TypeEventDataSurfaceDeleteSurrounding:
 		e := (*mimi.EventDataSurfaceDeleteSurrounding)(unsafe.Pointer(event))
 		v0, v1 := int(e.Before), int(e.After)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(int, int))(v0, v1)
 		}
 	case mimi.TypeEventDataSurfacePointerMoved:
 		e := (*mimi.EventDataSurfacePointerMoved)(unsafe.Pointer(event))
 		v0, v1 := pointFrom(e.Position), KeyModifierFlags(e.Modifiers)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(Point, KeyModifierFlags))(v0, v1)
 		}
 	case mimi.TypeEventDataSurfacePointerLeft:
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func())()
 		}
 	case mimi.TypeEventDataSurfaceButton:
 		e := (*mimi.EventDataSurfaceButton)(unsafe.Pointer(event))
 		v0, v1, v2, v3, v4 := MouseButton(e.Button), int(e.OtherButton), e.Pressed.Bool(), pointFrom(e.Position), KeyModifierFlags(e.Modifiers)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(MouseButton, int, bool, Point, KeyModifierFlags))(v0, v1, v2, v3, v4)
 		}
 	case mimi.TypeEventDataSurfaceScroll:
 		e := (*mimi.EventDataSurfaceScroll)(unsafe.Pointer(event))
 		v0, v1, v2 := ScrollUnit(e.Unit), pointFrom(e.Delta), KeyModifierFlags(e.Modifiers)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(ScrollUnit, Point, KeyModifierFlags))(v0, v1, v2)
 		}
 	case mimi.TypeEventDataSurfaceMotion:
 		e := (*mimi.EventDataSurfaceMotion)(unsafe.Pointer(event))
 		v0 := pointFrom(e.Delta)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(Point))(v0)
 		}
 	case mimi.TypeEventDataSurfaceRawMotion:
 		e := (*mimi.EventDataSurfaceRawMotion)(unsafe.Pointer(event))
 		v0 := pointFrom(e.Delta)
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func(Point))(v0)
 		}
 	case mimi.TypeEventDataPointerLockEnded:
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func())()
 		}
 	case mimi.TypeEventDataKeyboardGrabEnded:
 		for _, f := range n.handlers[event.Type] {
-			n.heard()
 			f.call.(func())()
 		}
 	default:

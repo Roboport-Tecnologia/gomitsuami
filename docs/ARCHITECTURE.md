@@ -58,7 +58,9 @@ is a `cgo.Handle` to the Go function. Those without a userData (a plug-in's
   embeds a control is a node too. That's how a control is made of others.
 - **Setters, not options.** Go has no keyword arguments, and functional options
   for some 90 properties would be a second name for each. `With` sets a node up
-  in place.
+  in place. A node's layout, which takes several fields at once nearly always, has
+  a struct too: `Lay(node, Layout{Gap: SpacingMd})`, whose zero fields are left as
+  they are.
 - **Lengths are interfaces** (`Lengther`, `Edger`, `Tracker`), so
   `SetGap(SpacingMd)`, `SetPadding(Points(8))` and `SetGridColumns(Fr(1),
   MaxContent)` all read as they should, and a bare number doesn't compile: it
@@ -81,8 +83,10 @@ is a `cgo.Handle` to the Go function. Those without a userData (a plug-in's
   or by itself. T isn't `comparable`, as an item with a slice in it is common and
   has a key.
 - **Menus follow state** by `Update` on an item or a submenu, called on a copy
-  each time the menu is read. They're read again after any event the app's code
-  handled, and sent only if something changed. Python's items take a value or a
+  each time the menu is read. They're read again once a turn that had an event is
+  over, and sent only if something changed: also after one no handler heard, as a
+  menu may read what the user typed. Not at once, as what a handler destroyed is
+  gone before its `OnDestroyed` handlers take away a menu that reads it. Python's items take a value or a
   function for each field: Go has no such union.
 
 ## 4. Goroutines
@@ -136,8 +140,8 @@ process's main thread: `Run` has it by the `init` that locks it, and in tests
 **GPU surfaces** pass `TestSurface` on every toolkit. On WinUI one has no size
 until a few milliseconds after it's ready, which the test waits for. On Win32 one
 that was a window's whole content never heard its size, a bug of mitsuami's that
-the test found (fixed in c-api `ce61b083`). The test only acquires a surface:
-nothing has rendered on one from Go, on any platform.
+the test found (fixed in c-api `ce61b083`). The test only acquires a surface.
+The showcase renders on one, on Wayland.
 
 On both, with libmitsuami built and `MITSUAMI_LIBRARY` its path, and
 `MIMI_EXTENSION_PATH` the folder of its extras plug-in:
@@ -146,17 +150,42 @@ On both, with libmitsuami built and `MITSUAMI_LIBRARY` its path, and
 go vet ./... && go test -count=1 -p 1 -timeout 120s ./...
 ```
 
+### 5.2 The showcase
+
+`examples/showcase` is mitsuami's Rust showcase, its 48 pages, ported from
+pymitsuami's. `TestEveryPageOpens` opens each and fails on any warning of the
+library's; `TestEveryPageUsed` uses every control on each once; `TestFlows` goes
+through a few as a user does. Each platform's option is there in full: mitsuami's
+Qt and WinUI extensions set a property by name, and GTK and AppKit are called
+through cgo, with nothing linked.
+
+It changed the library: `Layout` and `Lay`, when menus are read, `Destroyed` as
+soon as a node is gone, and menu bars' ids, which a window's shared with the app's.
+
+The GPU page renders on Wayland only, by EGL and OpenGL ES 2 loaded as it runs, so
+the module still depends on nothing. Elsewhere it shows the input it hears. The
+showcase hasn't run on macOS or Windows: it compiles for both.
+
 ## 6. What the C API or the registry lacks
 
-Nothing now. Found while writing these bindings, and added in mitsuami c-api
+- **`mimiGetNodeFrame` is from the parent**, not from "its window's content's top
+  left", as it says. A control in two columns padded by 10 gives (10, 10), and
+  `mimiGetVisibleRect` (20, 20). On GTK and Kirigami. `NodeBase.Frame`'s doc says
+  what the C API's does.
+- **`mimiGetVisibleRect` of a node on a tab not chosen** is its size at the page's
+  top left, where "an empty rectangle if none of it shows" is promised.
+
+Both sent to mitsuami-agent on 2026-12-26.
+
+Found while writing these bindings, and added in mitsuami c-api
 `7c85548a` (libmitsuami `89e94e4`): `mimiClickROP`, a single click on a box that
 hears clicks, and which menu each `BUILDS_*` property builds (`target=`).
 
 ## 7. Left
 
-- The showcase, ported page by page, as the other bindings have it.
+- The showcase on macOS and Windows.
 - Embedded mode (`mimiPumpEvents`), for a host with a loop of its own. The raw
   layer has it.
-- Rendering on a GPU surface.
+- Rendering on a GPU surface on macOS and Windows.
 - How an app ships libmitsuami with it.
 - An app's own extension: the generator reads only `registry/`.

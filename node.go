@@ -37,8 +37,15 @@ func (n *NodeBase) Base() *NodeBase { return n }
 // Handle is the C API's node, for package mimi's calls.
 func (n *NodeBase) Handle() mimi.Node { return n.handle }
 
-// Destroyed says whether it's gone: every call on it panics then.
-func (n *NodeBase) Destroyed() bool { return n.dead || n.handle == 0 }
+// Destroyed says whether it's gone: every call on it panics then. It's so as
+// soon as what it's in is destroyed, before OnDestroyed's handlers hear it.
+func (n *NodeBase) Destroyed() bool {
+	if n.dead || n.handle == 0 || !Running() {
+		return true
+	}
+	verify()
+	return !mimi.IsNodeValid(n.handle).Bool()
+}
 
 // create makes the node of a kind that mimiCreateNode makes.
 func (n *NodeBase) create(self Node, kind mimi.NodeKind, text string) {
@@ -86,6 +93,7 @@ func (n *NodeBase) gone() {
 	n.emit(mimi.TypeEventDataNodeDestroyed)
 	delete(current.nodes, n.handle)
 	n.dead = true
+	n.menus.forget()
 	n.handlers, n.menus, n.draw, n.tweak, n.sections = nil, nil, nil, nil, nil
 	if n.tweaking != 0 {
 		unlisten(n.tweaking)
@@ -121,12 +129,8 @@ func (n *NodeBase) on(event mimi.StructureType, enabler mimi.BoolProperty, f any
 	}
 }
 
-// heard counts that the app's code ran.
-func (n *NodeBase) heard() { current.ran++ }
-
 func (n *NodeBase) emit(event mimi.StructureType) {
 	for _, h := range n.handlers[event] {
-		n.heard()
 		h.call.(func())()
 	}
 }
@@ -150,7 +154,6 @@ func (n *NodeBase) dispatchByHand(event *mimi.EventDataBaseHeader) {
 		}
 		if keys := n.keys(); int(e.Index) < len(keys) {
 			for _, h := range handlers {
-				n.heard()
 				h.call.(func(Shortcut))(keys[e.Index])
 			}
 		}
@@ -158,14 +161,12 @@ func (n *NodeBase) dispatchByHand(event *mimi.EventDataBaseHeader) {
 		e := (*mimi.EventDataFilesDropped)(unsafe.Pointer(event))
 		paths := mimi.GoStrings(e.Paths, e.PathCount)
 		for _, h := range n.handlers[event.Type] {
-			n.heard()
 			h.call.(func([]string))(paths)
 		}
 	case mimi.TypeEventDataFileDropHoverChanged:
 		e := (*mimi.EventDataFileDropHoverChanged)(unsafe.Pointer(event))
 		hovering := e.Hovering.Bool()
 		for _, h := range n.handlers[event.Type] {
-			n.heard()
 			h.call.(func(bool))(hovering)
 		}
 	case mimi.TypeEventDataMenuItemChosen:
@@ -271,7 +272,7 @@ func (n *NodeBase) Detach() { check(mimi.DetachNode(n.handle), "mimiDetachNode")
 // Destroy ends it, with all that's in it. Destroying a node that's gone does
 // nothing.
 func (n *NodeBase) Destroy() {
-	if verify(); n.dead || !mimi.IsNodeValid(n.handle).Bool() {
+	if n.Destroyed() {
 		return
 	}
 	check(mimi.DestroyNode(n.handle), "mimiDestroyNode")
@@ -285,6 +286,14 @@ func (n *NodeBase) Destroy() {
 //	)
 func With[N Node](node N, set func(N)) N {
 	set(node)
+	return node
+}
+
+// Lay lays a node out where it's made, and gives it back:
+//
+//	mitsuami.Lay(mitsuami.NewRow(label, field), mitsuami.Layout{Gap: mitsuami.SpacingMd})
+func Lay[N Node](node N, layout Layout) N {
+	node.Base().SetLayout(layout)
 	return node
 }
 

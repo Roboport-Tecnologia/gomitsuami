@@ -57,7 +57,7 @@ type App struct {
 var current struct {
 	mu       sync.Mutex
 	instance mimi.Instance // 0 when none runs.
-	posted   []func()
+	posted   []posted
 	ended    chan struct{} // Closed as it ends.
 
 	app       App
@@ -66,8 +66,11 @@ var current struct {
 	listeners map[mimi.UserData]struct{} // Requests' and timers', to let go.
 	postData  mimi.UserData
 	failure   *PanicError
-	ran       int // How many times the app's code ran.
 	menus     menus
+	live      map[*menu]struct{} // Those that follow state, of any owner.
+	// Whether they're to be read again once this turn is over.
+	refreshing bool
+	bars       uint32 // How many windows have had a menu bar.
 }
 
 // Run runs the app until its last window closes or [Exit]. ready is called once
@@ -114,8 +117,9 @@ func Run(app App, ready func()) error {
 	current.app, current.ready = app, ready
 	current.nodes = map[mimi.Node]*NodeBase{}
 	current.listeners = map[mimi.UserData]struct{}{}
-	current.failure, current.ran = nil, 0
-	current.menus = menus{}
+	current.failure = nil
+	current.menus, current.live = menus{}, map[*menu]struct{}{}
+	current.refreshing, current.bars = false, 0
 
 	var instance mimi.Instance
 	result := mimi.CreateInstance(&mimi.InstanceCreateInfo{
@@ -149,7 +153,7 @@ func runInstance(instance mimi.Instance) (err error) {
 	defer func() {
 		// The instance goes while its nodes and listeners are still here: the
 		// library answers the requests that wait as it destroys it.
-		current.menus = menus{}
+		current.menus, current.live = menus{}, nil
 		mimi.DestroyInstance(instance)
 		current.mu.Lock()
 		current.instance, current.posted = 0, nil
@@ -211,13 +215,22 @@ func Exit() { check(mimi.RequestExit(verify()), "mimiRequestExit") }
 
 // Post calls f on the app's goroutine, soon, and returns at once. Any goroutine
 // may call it. If the app ends first, f isn't called.
-func Post(f func()) error {
+func Post(f func()) error { return post(posted{call: f}) }
+
+// posted is a function to call on the app's goroutine, or the reading again of the
+// menus, which isn't followed by another.
+type posted struct {
+	call      func()
+	refreshes bool
+}
+
+func post(p posted) error {
 	current.mu.Lock()
 	defer current.mu.Unlock()
 	if current.instance == 0 {
 		return ErrNotRunning
 	}
-	current.posted = append(current.posted, f)
+	current.posted = append(current.posted, p)
 	return callError(mimi.PostCallback(current.instance, mimi.CallPostedCallback, uintptr(current.postData)), "mimiPostCallback")
 }
 
@@ -302,12 +315,15 @@ func end(p *PanicError) {
 }
 
 // followed runs what the library called back for, then sends again the menus
-// that read something it changed.
+// that read something it changed. The app's code needn't have run for that: a
+// menu may read what the user typed.
 func followed(f func()) {
-	before := current.ran
 	guarded(f)
-	if current.ran != before && current.failure == nil {
-		guarded(RefreshMenus)
+	if len(current.live) > 0 && !current.refreshing && current.failure == nil {
+		// Once this turn is over: what it destroyed is gone at once, but its
+		// OnDestroyed handlers, which may take away a menu that reads it, are
+		// still to come.
+		current.refreshing = post(posted{call: RefreshMenus, refreshes: true}) == nil
 	}
 }
 
@@ -317,14 +333,16 @@ func onPosted() {
 		current.mu.Unlock()
 		return
 	}
-	f := current.posted[0]
-	current.posted[0] = nil
+	p := current.posted[0]
+	current.posted[0] = posted{}
 	current.posted = current.posted[1:]
 	current.mu.Unlock()
-	followed(func() {
-		current.ran++
-		f()
-	})
+	if p.refreshes {
+		current.refreshing = false
+		guarded(p.call)
+		return
+	}
+	followed(p.call)
 }
 
 func onEvent(event *mimi.EventDataBaseHeader) {
@@ -350,7 +368,6 @@ func onEvent(event *mimi.EventDataBaseHeader) {
 		case mimi.TypeEventDataInstanceReady:
 			if ready := current.ready; ready != nil {
 				current.ready = nil
-				current.ran++
 				ready()
 			}
 		case mimi.TypeEventDataMenuItemChosen:
@@ -405,7 +422,6 @@ func (s *signal[T]) add(f func(T)) (remove func()) {
 
 func (s *signal[T]) emit(value T) {
 	for _, f := range s.handlers {
-		current.ran++
 		(*f)(value)
 	}
 }
@@ -479,7 +495,6 @@ func newTimer(d time.Duration, f func(), repeat bool) *Timer {
 		if !repeat {
 			t.Stop() // Fired, it's still ours to destroy.
 		}
-		current.ran++
 		f()
 	})
 	check(mimi.SetTimerListener(t.handle, mimi.CallNodeListener, uintptr(t.listener)), "mimiSetTimerListener")

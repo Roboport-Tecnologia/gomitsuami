@@ -50,6 +50,9 @@ Win32, which lacks a few controls, trees and native views don't work yet.
 
 `docs/ARCHITECTURE.md` has the design and why.
 
+`go run ./examples/showcase` shows every control and what it can do, and
+`examples/counter` is the program above.
+
 ## Requirements
 
 - Go 1.26, and a C compiler for cgo: on Windows MinGW-w64's gcc or llvm-mingw, as

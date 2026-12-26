@@ -4,7 +4,7 @@
 #
 #   MITSUAMI_LIBRARY=/path/to/libmitsuami.so tests/run-wayland.sh [go test's arguments]
 #
-# Without arguments, the GPU surface tests.
+# Without arguments, the GPU surface tests, the showcase's rendering one too.
 set -e
 cd "$(dirname "$0")/.."
 if [ -n "$MITSUAMI_LIBRARY" ] && [ -z "$MIMI_EXTENSION_PATH" ]; then
@@ -32,5 +32,5 @@ done
 [ -n "$display" ] || { cat "$work/log" >&2; echo "headless sway didn't start" >&2; exit 1; }
 export GDK_BACKEND=wayland WAYLAND_DISPLAY="$display"
 export MITSUAMI_BACKEND="${MITSUAMI_BACKEND:-gtk}"
-[ $# -gt 0 ] || set -- -run TestSurface -v .
+[ $# -gt 0 ] || set -- -run 'TestSurface|TestGPUSurfaceRenders' -v . ./examples/showcase
 go test -count=1 -timeout 60s "$@"

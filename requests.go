@@ -110,7 +110,6 @@ func (r *Request[T]) finish(value T, err error) []func(T, error) {
 
 func (r *Request[T]) answer(value T, err error) {
 	for _, f := range r.finish(value, err) {
-		current.ran++
 		f(value, err)
 	}
 }

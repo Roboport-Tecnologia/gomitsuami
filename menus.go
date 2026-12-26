@@ -114,7 +114,8 @@ type menu struct {
 	groups  [][]MenuEntry
 	live    bool // Something in it has an Update.
 	sent    []menuRow
-	actions []func() // By id, from 1.
+	first   uint32   // The first item's id: 0 is 1.
+	actions []func() // By id, from the first.
 	send    func()   // Sends it again.
 }
 
@@ -128,16 +129,32 @@ func (m *menus) put(target MenuTarget, one *menu) {
 	if m.set == nil {
 		m.set = map[MenuTarget]*menu{}
 	}
+	delete(current.live, m.set[target])
 	m.set[target] = one
+	if one.live && current.live != nil {
+		current.live[one] = struct{}{}
+	}
+}
+
+// forget stops following a gone node's menus.
+func (m *menus) forget() {
+	if m != nil {
+		for _, one := range m.set {
+			delete(current.live, one)
+		}
+	}
 }
 
 func (m *menus) choose(target MenuTarget, id uint32) {
 	one := m.set[target]
-	if one == nil || id == 0 || int(id) > len(one.actions) {
+	if one == nil {
 		return
 	}
-	if action := one.actions[id-1]; action != nil {
-		current.ran++
+	index := int64(id) - int64(max(one.first, 1))
+	if index < 0 || index >= int64(len(one.actions)) {
+		return
+	}
+	if action := one.actions[index]; action != nil {
 		action()
 	}
 }
@@ -217,29 +234,17 @@ func menuItemsC(c *mimi.Arena, rows []menuRow, first uint32) (items *mimi.MenuIt
 }
 
 // RefreshMenus reads every menu that has an Update in it again, and sends those
-// that changed. It runs by itself after each event the app's code handled (a
-// click, a timer, a posted function), so call it only for a change made
-// elsewhere.
+// that changed. It runs by itself after each turn that had an event (a click, typing, a timer, a
+// posted function), so call it only for a change made elsewhere.
 func RefreshMenus() {
 	verify()
-	refresh := func(m *menus) {
-		for _, one := range m.set {
-			if !one.live {
-				continue
-			}
-			var rows []menuRow
-			for _, entries := range one.groups {
-				rows, _ = readMenu(entries, rows, nil)
-			}
-			if !slices.Equal(rows, one.sent) {
-				one.send()
-			}
+	for one := range current.live {
+		var rows []menuRow
+		for _, entries := range one.groups {
+			rows, _ = readMenu(entries, rows, nil)
 		}
-	}
-	refresh(&current.menus)
-	for _, n := range current.nodes {
-		if n.menus != nil && !n.dead {
-			refresh(n.menus)
+		if !slices.Equal(rows, one.sent) {
+			one.send() // It's put again, in this one's place.
 		}
 	}
 }
@@ -275,9 +280,8 @@ func (n *NodeBase) menuOpening(target MenuTarget) {
 	if n.menus == nil || n.menus.builders[target] == nil {
 		return
 	}
-	n.heard()
 	n.setMenu(target, n.menus.builders[target]())
-	n.menus.set[target].live = false // It's read again as it opens.
+	delete(current.live, n.menus.set[target]) // It's read again as it opens.
 }
 
 // SetMenuBar sets the app's menu bar: macOS's, at the top of the screen, and
@@ -285,20 +289,29 @@ func (n *NodeBase) menuOpening(target MenuTarget) {
 // each a [Submenu].
 func SetMenuBar(entries ...MenuEntry) {
 	verify()
-	current.menus.put(MenuTargetMenuBar, sendMenuBar(0, entries, func() { SetMenuBar(entries...) }))
+	current.menus.put(MenuTargetMenuBar, sendMenuBar(0, 1, entries, func() { SetMenuBar(entries...) }))
 }
 
 // SetMenuBar gives the window menus of its own, in the app's place.
 func (n *Window) SetMenuBar(entries ...MenuEntry) {
-	n.ownMenus().put(MenuTargetMenuBar, sendMenuBar(n.handle, entries, func() { n.SetMenuBar(entries...) }))
+	// Its items' ids are its own, as the app's bar's show beside them. They stay
+	// as the menus are sent again.
+	var first uint32
+	if before := n.ownMenus().set[MenuTargetMenuBar]; before != nil {
+		first = before.first
+	} else {
+		current.bars++
+		first = current.bars<<16 + 1
+	}
+	n.menus.put(MenuTargetMenuBar, sendMenuBar(n.handle, first, entries, func() { n.SetMenuBar(entries...) }))
 }
 
-func sendMenuBar(window mimi.Node, entries []MenuEntry, again func()) *menu {
+func sendMenuBar(window mimi.Node, first uint32, entries []MenuEntry, again func()) *menu {
 	var c mimi.Arena
 	defer c.Free()
 	m, _ := newMenu([][]MenuEntry{entries})
-	m.send = again
-	items, _ := menuItemsC(&c, m.sent, 1)
+	m.send, m.first = again, first
+	items, _ := menuItemsC(&c, m.sent, first)
 	check(mimi.SetMenuBar(verify(), window, uint32(len(m.sent)), items), "mimiSetMenuBar")
 	return m
 }
@@ -342,6 +355,7 @@ func SetTray(tray Tray) {
 // RemoveTray takes the tray icon away.
 func RemoveTray() {
 	check(mimi.RemoveTray(verify()), "mimiRemoveTray")
+	delete(current.live, current.menus.set[MenuTargetTray])
 	delete(current.menus.set, MenuTargetTray)
 }
 
@@ -435,7 +449,7 @@ func menuItemID(node mimi.Node, target mimi.MenuTarget, item, title string) (uin
 				}
 			}
 			if id, ok := itemID(m.groups, names, item, title); ok {
-				return id, true
+				return id + max(m.first, 1) - 1, true
 			}
 		}
 	}

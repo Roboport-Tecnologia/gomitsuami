@@ -547,6 +547,7 @@ func (a *api) writeNodes() string {
 
 	base := a.writeMembers(&o, nil, nil)
 	a.writeLayout(&o, base)
+	a.writeLayoutStruct(&o)
 	for i := range a.kinds {
 		k := &a.kinds[i]
 		comment := a.docs(k.comment)
@@ -589,7 +590,7 @@ func (a *api) writeNodes() string {
 			o.p("\t\t%s := %s", strings.Join(vars, ", "), strings.Join(reads, ", "))
 			reads = vars
 		}
-		o.p("\t\tfor _, f := range n.handlers[event.Type] {\n\t\t\tn.heard()\n\t\t\tf.call.(func(%s))(%s)\n\t\t}",
+		o.p("\t\tfor _, f := range n.handlers[event.Type] {\n\t\t\tf.call.(func(%s))(%s)\n\t\t}",
 			strings.Join(types, ", "), strings.Join(reads, ", "))
 	}
 	o.p("\tdefault:\n\t\tn.dispatchByHand(event)\n\t}\n}")
@@ -812,4 +813,72 @@ func (a *api) writeLayout(o *writer, names map[string]string) {
 			o.p("\tn.setLayout(mimi.LayoutInfo{Mask: mimi.%s, %s: %s})\n}\n", a.raw.names[mask], name, write)
 		}
 	}
+}
+
+// writeLayoutStruct writes Layout: the layout's members in one struct, whose
+// zero fields are left as they are.
+func (a *api) writeLayoutStruct(o *writer) {
+	info := a.r.Struct("MimiLayoutInfo")
+	counts := map[string]bool{}
+	bits := map[string][]registry.Variable{}
+	for _, m := range info.Members {
+		counts[m.Counted()] = true
+	}
+	var members []registry.Variable
+	for _, m := range info.Members {
+		if mask := m.Attrs["mask"]; mask != "" && !counts[m.Name] {
+			members = append(members, m)
+			bits[mask] = append(bits[mask], m)
+		}
+	}
+	o.p("// Layout is several of a node's layout's fields, to set at once by")
+	o.p("// [NodeBase.SetLayout]. One left zero stays as it is: to set a field back to")
+	o.p("// zero, use its own setter.")
+	o.p("type Layout struct {")
+	var body strings.Builder
+	for _, m := range members {
+		name := exported(m.Name)
+		t, given, value := "", "l."+name+" != 0", "l."+name
+		switch m.Type {
+		case "MimiLength":
+			t, given, value = "Lengther", "l."+name+" != nil", "l."+name+".Length().c()"
+		case "MimiEdges":
+			t, given, value = "Edger", "l."+name+" != nil", "l."+name+".Edges().c()"
+		case "MimiTrack":
+			t, given, value = "[]Tracker", "l."+name+" != nil", "tracksC(&c, l."+name+")"
+		case "MimiGridPlacement":
+			t, given, value = "GridPlacement", "l."+name+" != (GridPlacement{})", "l."+name+".c()"
+		case "MimiBool32":
+			t, given, value = "bool", "l."+name, "mimi.True"
+		case "float":
+			t, value = "float64", "float32(l."+name+")"
+		default:
+			t = a.publicType(m.Type)
+			value = "mimi." + a.raw.names[m.Type] + "(l." + name + ")"
+		}
+		o.p("\t%s %s", name, t)
+		fmt.Fprintf(&body, "\tif %s {\n\t\tinfo.Mask |= mimi.%s\n\t\tinfo.%s = %s\n", given, a.raw.names[m.Attrs["mask"]], name, value)
+		if m.Type == "MimiTrack" {
+			fmt.Fprintf(&body, "\t\tinfo.%s = uint32(len(l.%s))\n", exported(m.Counted()), name)
+		}
+		body.WriteString("\t}\n")
+	}
+	o.p("}\n")
+	o.p("// SetLayout sets the layout's fields that aren't zero.")
+	o.p("func (n *NodeBase) SetLayout(l Layout) {")
+	o.p("\tvar c mimi.Arena\n\tdefer c.Free()\n\tvar info mimi.LayoutInfo")
+	for _, shared := range bits {
+		if len(shared) < 2 {
+			continue
+		}
+		o.p("\t// Fields that share a bit are set together: those not given, as they are.")
+		o.p("\tnow := n.layout()")
+		break
+	}
+	for _, m := range members {
+		if shared := bits[m.Attrs["mask"]]; len(shared) > 1 {
+			o.p("\tinfo.%s = now.%s", exported(m.Name), exported(m.Name))
+		}
+	}
+	o.p("%s\tif info.Mask != 0 {\n\t\tn.setLayout(info)\n\t}\n}\n", body.String())
 }

@@ -97,6 +97,20 @@ func TestLayout(t *testing.T) {
 		equal(t, "columns", n.GridColumns(), []mi.Track{
 			mi.Fr(1).Track(), mi.MaxContent.Track(), {Min: mi.Points(10).Length(), Max: mi.Fr(2).Length()},
 		})
+
+		// Several at once: what's zero stays, a field of a shared bit too.
+		n.SetLayout(mi.Layout{Gap: mi.Points(3), Grow: 2, Inset: mi.Points(1), GridRows: []mi.Tracker{mi.Points(5)}})
+		equal(t, "gap", n.Gap(), mi.Points(3).Length())
+		equal(t, "grow", n.Grow(), 2)
+		equal(t, "inset", n.Inset(), mi.Points(1).Edges())
+		equal(t, "position", n.Position(), mi.PositionAbsolute)
+		equal(t, "rows", n.GridRows(), []mi.Track{mi.Points(5).Track()})
+		equal(t, "columns kept", len(n.GridColumns()), 3)
+		equal(t, "padding kept", n.Padding().Top, mi.Points(4).Length())
+		row := mi.Lay(mi.NewRow(), mi.Layout{Hidden: true})
+		equal(t, "hidden", row.Hidden(), true)
+		equal(t, "direction kept", row.Direction(), mi.LayoutDirectionRow)
+		n.Add(row)
 	}, func(ui *mt.UI) {})
 }
 
@@ -269,6 +283,73 @@ func TestMenus(t *testing.T) {
 		ui.Do(func() { recent = append(recent, "b.txt") })
 		ui.ChooseMenuBarItem("b.txt")
 		until("b.txt")
+	})
+}
+
+// A menu follows what the user typed, with no handler that heard it, and one
+// that's gone isn't read any more.
+func TestMenuFollowsTyping(t *testing.T) {
+	var field *mi.TextInput
+	var button *mi.MenuButton
+	reads, sent := 0, false
+	mt.Run(t, mt.Options{}, func() {
+		field = mi.NewTextInput("")
+		button = mi.NewMenuButton("More")
+		button.SetMenu(mi.MenuItem{Title: "Send", Action: func() { sent = true }, Update: func(m *mi.MenuItem) {
+			reads++
+			m.Disabled = field.Text() == ""
+		}})
+		mi.NewWindow("Test", mi.NewColumn(field, button))
+	}, func(ui *mt.UI) {
+		e := ui.Element(field)
+		e.Focus()
+		e.Type("a")
+		ui.Until("the text", func() bool { return field.Text() == "a" })
+		ui.Element(button).ChooseMenuItem("Send")
+		ui.Until("the item", func() bool { return sent })
+		ui.Do(func() { button.Destroy() })
+		ui.Do(func() {})
+		before := 0
+		ui.Do(func() { before = reads })
+		ui.Do(func() {})
+		ui.Do(func() { equal(t, "reads of a gone menu", reads, before) })
+	})
+}
+
+// A page's menu that reads the page is taken away as the page goes: it isn't read
+// between, though the nodes it reads are gone at once. A window's menus and the
+// app's are told apart.
+func TestMenuOutlivesPage(t *testing.T) {
+	var window *mi.Window
+	var page *mi.Container
+	var chosen []string
+	mt.Run(t, mt.Options{Scripted: true}, func() {
+		field := mi.NewTextInput("page")
+		page = mi.NewColumn(field)
+		window = mi.NewWindow("Test", page)
+		item := func(title string) mi.MenuItem {
+			return mi.MenuItem{Title: title, Action: func() { chosen = append(chosen, title) }}
+		}
+		mi.SetMenuBar(mi.Submenu{Title: "File", Items: []mi.MenuEntry{item("App's")}})
+		window.SetMenuBar(mi.Submenu{Title: "Page", Items: []mi.MenuEntry{mi.MenuItem{Title: "Window's",
+			Action: item("Window's").Action, Update: func(m *mi.MenuItem) { m.Disabled = field.Text() == "" }}}})
+		page.OnDestroyed(func() {
+			if field.Destroyed() != true || window.Destroyed() {
+				t.Error("the field isn't gone with its page, or the window is")
+			}
+			window.SetMenuBar()
+		})
+	}, func(ui *mt.UI) {
+		for _, title := range []string{"Window's", "App's"} {
+			ui.ChooseMenuBarItem(title)
+			ui.Until(title, func() bool { return slices.Contains(chosen, title) })
+		}
+		ui.Do(func() {
+			field := page.Children()[0].Base()
+			page.Destroy()
+			equal(t, "a gone page's field is destroyed", field.Destroyed(), true)
+		})
+		ui.Do(func() {})
 	})
 }
 
