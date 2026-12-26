@@ -18,7 +18,23 @@ type tweak struct {
 
 type platformTweaks struct{ macos, gtk, kde, windows tweak }
 
-func (p platformTweaks) here() tweak { return perToolkit(p.macos, p.gtk, p.kde, p.windows) }
+func (p platformTweaks) here() tweak {
+	if mi.RunningToolkit() == mi.ToolkitWin32 { // Its objects are window handles, not WinUI's elements.
+		return tweak{"Win32: none here; Windows' options are WinUI's.", nil}
+	}
+	return perToolkit(p.macos, p.gtk, p.kde, p.windows)
+}
+
+// optionRefused hears of a property that wasn't set: a page is as good without
+// it, but the tests fail. Qt refuses no name: one an object hasn't becomes a
+// property it gets.
+var optionRefused = func(what string, result mimi.Result) {}
+
+func try(result mimi.Result, what string) {
+	if result.Failed() {
+		optionRefused(what, result)
+	}
+}
 
 func tweaked[N mi.Node](node N, p platformTweaks) N {
 	if t := p.here(); t.run != nil {
@@ -44,13 +60,13 @@ func setQt(object uintptr, name string, value any) {
 	n := c.String(name)
 	switch v := value.(type) {
 	case bool:
-		mimi.SetQtBoolPropertyROP(object, n, mimi.FromBool(v))
+		try(mimi.SetQtBoolPropertyROP(object, n, mimi.FromBool(v)), name)
 	case int:
-		mimi.SetQtIntPropertyROP(object, n, int32(v))
+		try(mimi.SetQtIntPropertyROP(object, n, int32(v)), name)
 	case float64:
-		mimi.SetQtRealPropertyROP(object, n, v)
+		try(mimi.SetQtRealPropertyROP(object, n, v), name)
 	case string:
-		mimi.SetQtStringPropertyROP(object, n, c.String(v))
+		try(mimi.SetQtStringPropertyROP(object, n, c.String(v)), name)
 	}
 }
 
@@ -58,7 +74,7 @@ func setQt(object uintptr, name string, value any) {
 func qtObject(object uintptr, name string) (held uintptr) {
 	var c mimi.Arena
 	defer c.Free()
-	mimi.GetQtObjectPropertyROP(object, c.String(name), &held)
+	try(mimi.GetQtObjectPropertyROP(object, c.String(name), &held), name)
 	return held
 }
 
@@ -69,7 +85,7 @@ func winUI(properties ...string) func(element uintptr) {
 		var c mimi.Arena
 		defer c.Free()
 		for i := 0; i+1 < len(properties); i += 2 {
-			mimi.SetWinUiPropertyROP(element, c.String(properties[i]), c.String(properties[i+1]))
+			try(mimi.SetWinUiPropertyROP(element, c.String(properties[i]), c.String(properties[i+1])), properties[i])
 		}
 	}
 }
@@ -91,7 +107,7 @@ func wheelStep(view uintptr) {
 	var c mimi.Arena
 	defer c.Free()
 	var handler uintptr
-	mimi.FindQtObjectROP(view, c.String("scrollFlickableTarget"), c.String("true"), &handler)
+	try(mimi.FindQtObjectROP(view, c.String("scrollFlickableTarget"), c.String("true"), &handler), "scrollFlickableTarget")
 	if handler != 0 {
 		setQt(handler, "verticalStepSize", 20.0)
 	}
@@ -110,10 +126,10 @@ func contentColour() func(tabs uintptr) {
 			<StaticResource x:Key="TabViewBackground" ResourceKey="SolidBackgroundFillColorBaseBrush"/>`
 		var c mimi.Arena
 		defer c.Free()
-		mimi.MergeWinUiResourcesROP(tabs, c.String(`<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+		try(mimi.MergeWinUiResourcesROP(tabs, c.String(`<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 			xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"><ResourceDictionary.ThemeDictionaries>
 			<ResourceDictionary x:Key="Default">`+brushes+`</ResourceDictionary>
 			<ResourceDictionary x:Key="Light">`+brushes+`</ResourceDictionary>
-			</ResourceDictionary.ThemeDictionaries></ResourceDictionary>`))
+			</ResourceDictionary.ThemeDictionaries></ResourceDictionary>`)), "the tabs' colours")
 	}
 }

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"slices"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	mi "github.com/Roboport-Tecnologia/gomitsuami"
+	"github.com/Roboport-Tecnologia/gomitsuami/mimi"
 	mt "github.com/Roboport-Tecnologia/gomitsuami/mitsuamitest"
 )
 
@@ -24,13 +26,18 @@ func TestMain(m *testing.M) {
 	mt.Main(m)
 }
 
-// run shows a page, and fails on what the library warns of: what's allowed, and
-// probably a mistake.
+// run shows a page, and fails on what the library warns of (what's allowed, and
+// probably a mistake) and on a platform option that's refused.
 func run(t *testing.T, title string, test func(ui *mt.UI, window *mi.Window)) {
 	t.Helper()
 	var mu sync.Mutex
 	var messages []string
 	var window *mi.Window
+	optionRefused = func(what string, result mimi.Result) {
+		mu.Lock()
+		defer mu.Unlock()
+		messages = append(messages, fmt.Sprintf("the platform option %s: %v", what, result))
+	}
 	mt.Run(t, mt.Options{Scripted: true, App: mi.App{
 		Extensions: append(mi.NativeExtensions(), mi.SurfaceExtensions()...),
 		OnMessage: func(m mi.Message) {
