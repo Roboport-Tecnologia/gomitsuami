@@ -200,24 +200,19 @@ library depends on nothing. wgpu is `oliverbestmann/webgpu`, wgpu-native linked 
 nothing is shipped beside it. `cogentcore/webgpu`, which it's a fork of, drops the status
 of a hidden surface's frame, and the frame is null then.
 
-The rendering has run on Wayland, on GTK and Kirigami, and on macOS, at 60 frames a second
-at 2160 × 1200 (2026-12-27). It hasn't run on Windows, where it links with MinGW: the
-run below is of the page before it.
+The rendering has run on Wayland, on GTK and Kirigami, and at 60 frames a second at some
+2160 × 1200 on macOS, WinUI and Win32 (2026-12-27). Those three logs have one size each:
+no resize has been measured.
 
 It passes on macOS, nothing skipped: run on 2026-12-27 by mitsuami-mac-agent, `9a74f99`
 with libmitsuami `355f029`. The user looked at the GPU page there. Nobody has looked at
 what AppKit's options do.
 
-On Windows, run on 2026-12-26 by mitsuami-windows-agent, `611c689` with the library's
-tests, on libmitsuami `355f029`:
-
-| Toolkit | Passed | Failed | Skipped |
-|---|---|---|---|
-| WinUI | 37 | 0 | 1 |
-| Win32 | 34 | 3 | 1 |
-
-What fails on Win32 are §5.1's gaps: `TestTreeView`, `TestPanics/native_view` and
-`TestFlows`' tree. The one skipped is `TestGPUSurfaceRenders`. The showcase found two
+On Windows, run on 2026-12-27 by mitsuami-windows-agent, `9a74f99` with libmitsuami
+`7988a1d`, nothing skipped: on WinUI all of its 6 tests and 101 subtests pass, and on
+Win32 all but `TestFlows`' tree, one of §5.1's gaps. The library's tests, at `611c689`
+with `355f029`, fail there on the others: `TestTreeView` and `TestPanics/native_view`.
+The showcase found two
 bugs of mitsuami's on WinUI, fixed since libmitsuami `7ec8914`: closing a window with a dialog
 open on it crashed (c-api `73f79723`), and a number input's `SpinButtonPlacementMode`
 was refused (`f712e4d2`).
@@ -270,6 +265,5 @@ hears clicks, and which menu each `BUILDS_*` property builds (`target=`).
 
 - Embedded mode (`mimiPumpEvents`), for a host with a loop of its own. The raw
   layer has it.
-- The showcase's GPU page on Windows.
 - `mitsuami-bundle` downloading a release by a checksum kept here, once libmitsuami
   publishes them.
