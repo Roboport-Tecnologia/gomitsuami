@@ -107,7 +107,7 @@ is a `cgo.Handle` to the Go function. Those without a userData (a plug-in's
 `mitsuamitest` gives each test's app the main goroutine and the test its own, so
 `t.Fatal` never unwinds a callback. Finding waits, so there are no sleeps.
 
-Run on 2026-12-26 on Linux, with libmitsuami `7ec8914`: everything on GTK
+Run on 2026-12-26 on Linux, with libmitsuami `355f029`: everything on GTK
 (Broadway) and Kirigami (offscreen); on GTK also with `-race`, and with `GOGC=1`
 and `GOEXPERIMENT=cgocheck2`; the GPU surface test on a headless sway, on both.
 
@@ -201,12 +201,14 @@ outside it shipped.
 `TestShipped` ships its own program with a real release, moves the folder and runs it:
 the library and extras must come from there. It needs `MITSUAMI_RELEASE`, the release's
 file. It passed on 2026-12-26 on GTK and Kirigami, with one made from libmitsuami
-`7ec8914`.
+`355f029`.
 
 ## 6. What the C API or the registry lacks
 
-On WinUI and AppKit, `mimiPressKeyROP` refuses a menu bar's shortcut, so a test can't
-press one there. Both are being fixed in mitsuami. No test here needs it.
+Nothing now.
+
+`mimiPressKeyROP` refused a menu bar's shortcut on WinUI and AppKit, so a test couldn't
+press one there: fixed in c-api `dd18b58c` (libmitsuami `355f029`).
 
 The showcase found that `mimiGetVisibleRect` wasn't empty for a node on a tab not
 chosen, a bug of the core's, and that `mimiGetNodeFrame` said its frame is from the
