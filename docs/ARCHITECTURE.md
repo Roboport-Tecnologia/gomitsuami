@@ -109,9 +109,11 @@ and extras' generated controls would refuse most of them.
 
 `internal/meter` tests it with a plug-in in C, built by the test with cgo's compiler:
 structs by value both ways, arrays, a callback, events, a request and an error of its
-own. It passes on Linux, and on macOS (arm64), run on 2026-12-27 by mitsuami-mac-agent at
-`9ae0015` with libmitsuami `355f029`; it hasn't run on Windows. On 2026-12-26 bemtvi's editor (`MIMI_BTV_editor`) ran from a module apart, on GTK
-and Kirigami: its config, messages, Lua and exit.
+own. It passes on Linux and, run on 2026-12-27 at `9ae0015`, on macOS (arm64, by
+mitsuami-mac-agent, libmitsuami `355f029`) and on WinUI and Win32 (by
+mitsuami-windows-agent, libmitsuami `7988a1d`), where MinGW's plug-in works in MSVC's
+library. On 2026-12-26 bemtvi's editor (`MIMI_BTV_editor`) ran on Linux from a module
+apart, on GTK and Kirigami: its config, messages, Lua and exit.
 
 ## 4. Goroutines
 
