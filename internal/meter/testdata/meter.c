@@ -50,6 +50,7 @@ typedef struct {
 } Counted;
 
 typedef struct {
+  MimiInstance instance;
   MimiNode node;
   char label[32], unit[8];
   Range range;
@@ -68,7 +69,6 @@ static struct {
   PFN_mimiRegisterExtension registerExtension;
   PFN_mimiCreateNode createNode;
   PFN_mimiSetTextProperty setText;
-  PFN_mimiGetNodeInstance getInstance;
   PFN_mimiEmitEvent emit;
   PFN_mimiCreateRequest createRequest;
   PFN_mimiAnswerRequest answer;
@@ -89,6 +89,7 @@ static MimiResult create(MimiInstance instance, const CreateInfo* info, MimiNode
   if (info->type != (MimiStructureType)VALUE(1) || !info->unitCount || count == 64) return MIMI_ERROR_VALIDATION_FAILURE;
   Meter* m = &meters[count];
   memset(m, 0, sizeof *m);
+  m->instance = instance;
   snprintf(m->label, sizeof m->label, "%s", info->label ? info->label : "");
   for (uint32_t i = 0; i < info->unitCount && !m->unit[0]; i++)
     if (strlen(info->units[i]) < sizeof m->unit) strcpy(m->unit, info->units[i]);
@@ -116,10 +117,8 @@ static MimiResult set_level(MimiNode node, double level) {
   if (result < 0) return result;
   MimiExtent2Df size = {3, 4};
   if (m->callback) m->callback(node, m->range, size, level, m->callbackData);
-  MimiInstance instance;
-  api.getInstance(node, &instance);
   LevelChanged event = {.type = (MimiStructureType)VALUE(101), .node = node, .level = level, .text = text};
-  return api.emit(instance, (const MimiEventDataBaseHeader*)&event);
+  return api.emit(m->instance, (const MimiEventDataBaseHeader*)&event);
 }
 
 static MimiResult set_range(MimiNode node, Range range) {
@@ -162,24 +161,21 @@ static void answer_reading(void* meter) {
    answered before that is answered. */
 static void read_soon(void* meter) {
   Meter* m = meter;
-  MimiInstance instance;
-  if (m->reading && api.getInstance(m->node, &instance) >= 0) api.post(instance, answer_reading, m);
+  if (m->reading) api.post(m->instance, answer_reading, m);
 }
 
 static MimiResult read_level(MimiNode node, void* userData, MimiRequest* request) {
   Meter* m = find(node);
   if (!m) return MIMI_ERROR_HANDLE_INVALID;
   if (m->reading) return MIMI_ERROR_CALL_ORDER_INVALID;
-  MimiInstance instance;
-  api.getInstance(node, &instance);
   MimiRequestCreateInfo info = {.type = MIMI_TYPE_REQUEST_CREATE_INFO, .node = node, .userData = userData,
                                 .answerType = (MimiStructureType)VALUE(200), .answerSize = sizeof(Read),
                                 .pfnCancelled = cancelled, .extensionData = m};
-  MimiResult result = api.createRequest(instance, &info, &m->reading);
+  MimiResult result = api.createRequest(m->instance, &info, &m->reading);
   if (result < 0) return result;
   m->readingData = userData;
   if (request) *request = m->reading;
-  return api.post(instance, read_soon, m);
+  return api.post(m->instance, read_soon, m);
 }
 
 static MimiResult count_meters(MimiInstance instance) {
@@ -197,7 +193,6 @@ EXPORT MimiResult mimiExtensionMain(const MimiExtensionLoadInfo* info) {
       {"mimiRegisterExtension", (PFN_mimiVoidFunction*)&api.registerExtension},
       {"mimiCreateNode", (PFN_mimiVoidFunction*)&api.createNode},
       {"mimiSetTextProperty", (PFN_mimiVoidFunction*)&api.setText},
-      {"mimiGetNodeInstance", (PFN_mimiVoidFunction*)&api.getInstance},
       {"mimiEmitEvent", (PFN_mimiVoidFunction*)&api.emit},
       {"mimiCreateRequest", (PFN_mimiVoidFunction*)&api.createRequest},
       {"mimiAnswerRequest", (PFN_mimiVoidFunction*)&api.answer},
