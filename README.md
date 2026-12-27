@@ -130,8 +130,10 @@ system needs:
   does: build it on the oldest system you support.
 - **macOS:** nothing. Sign after bundling, what's inside first: the plug-in, the
   library, then the app, with one identity. The bundle's `Info.plist` is yours.
-- **Windows:** the Visual C++ runtime, and for WinUI Windows 11 with the Windows App
-  Runtime 2.4 or newer.
+- **Windows:** the Visual C++ runtime, and for WinUI Windows 11 24H2 or newer, with the
+  Windows App Runtime 2.4 or newer. An app packaged as MSIX runs from Windows 10 1809.
+  To open on older ones too, ship a library built with libmitsuami's `win32-fallback`:
+  it runs on Win32 where WinUI can't.
 
 ## Developing
 
