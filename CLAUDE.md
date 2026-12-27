@@ -20,13 +20,16 @@ proposal. Don't guess and don't patch around it. List it in
 
 - `registry/`, `mimi/include/mitsuami/*.h`: copied from a libmitsuami build by
   `scripts/update-registry.sh`. Never edited here.
-- `internal/registry`, `internal/gen`: the generator (`go run ./internal/gen`).
+- `internal/registry`, `internal/generator`: the generator (`go run ./internal/gen`).
   `raw.go` writes package mimi, `api.go` the root's, `extensions.go` a package
   per extension that makes controls. `features.go` is methods by hand whose
   types are the registry's.
 - `mimi/`: the raw layer. `mimi.go`, `loader.*` and `arena.go` are by hand.
 - The root: package mitsuami. `*.gen.go` are generated; the rest is by hand.
 - `mitsuamitest/`: for apps' tests, and this module's.
+- `cmd/mitsuami-gen`: the raw layer of an extension that isn't libmitsuami's, for an
+  app (`internal/generator/extension.go`). `internal/meter` is one, for the tests, and
+  `extend.go` what a control on it needs.
 - `cmd/mitsuami-bundle`: puts libmitsuami in the folder an app ships in.
 
 ## Rules

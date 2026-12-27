@@ -63,6 +63,42 @@ Win32, which lacks a few controls, trees and native views don't work yet.
   `Frameworks`), else the system's.
 - 64-bit targets only.
 
+## Extensions of other libraries
+
+mitsuami's C API can be extended by plug-ins that aren't libmitsuami's. `mitsuami-gen`
+writes the raw layer of one, as package `mimi` has the rest, from the registry fragment
+its author gives. In the app's module:
+
+```sh
+go run github.com/Roboport-Tecnologia/gomitsuami/cmd/mitsuami-gen mimi_acme_charts.xml charts
+```
+
+`charts/acmecharts.gen.go` then has its types, functions and callbacks. It needs none
+of the extension's headers. Commit it; `-check` fails if it's stale. Enable the
+extension by its name, in `App.Extensions`.
+
+The app's own type for the extension's control goes on top:
+
+```go
+type Chart struct{ *mitsuami.DrawnView }
+
+func NewChart(title string) *Chart {
+	var c mimi.Arena
+	defer c.Free()
+	var node mimi.Node
+	mitsuami.Check(charts.CreateChartACME(mitsuami.Instance(), &charts.ChartCreateInfoACME{
+		Type: charts.TypeChartCreateInfoACME, Title: c.String(title),
+	}, &node), "mimiCreateChartACME")
+	return &Chart{mitsuami.Adopt(node).(*mitsuami.DrawnView)}
+}
+```
+
+`OnEvent` hears its events, `Ask` makes its requests a `Request`, and `Guard` runs the
+app's code in its callbacks. `internal/meter` is a small extension with all of them.
+
+The plug-in is a library of its own. libmitsuami loads those in `mitsuami/extensions`
+beside itself, which is where an app ships one, and in `MIMI_EXTENSION_PATH`'s folders.
+
 ## Shipping an app
 
 `go build` makes the program and nothing else, so libmitsuami is to be put with it.

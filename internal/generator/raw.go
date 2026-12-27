@@ -1,4 +1,4 @@
-package main
+package generator
 
 import (
 	"fmt"
@@ -20,8 +20,9 @@ import (
 // The C compiler checks the rest against the header.
 
 type raw struct {
-	r     *registry.Registry
-	names map[string]string // C name to Go name.
+	r     *registry.Registry // All there is, to look things up in.
+	out   *registry.Registry // What's written: all of it, or an app's extension.
+	names map[string]string  // C name to Go name, with its package's if it's another's.
 }
 
 var (
@@ -73,12 +74,20 @@ func param(name string) string {
 	return name
 }
 
-func newRaw(r *registry.Registry) *raw {
-	w := &raw{r: r, names: map[string]string{}}
+func newRaw(r *registry.Registry) *raw { return newRawBeside(r, r, nil) }
+
+// newRawBeside writes out, what a registry has beyond package mimi, whose names are
+// given.
+func newRawBeside(r, out *registry.Registry, mimi map[string]string) *raw {
+	w := &raw{r: r, out: out, names: map[string]string{}}
 	owner := map[string]string{}
 	claim := func(c, name string) {
+		if there, ok := mimi[c]; ok {
+			w.names[c] = "mimi." + there
+			return
+		}
 		if other, taken := owner[name]; taken && other != c {
-			fail("%s and %s are both %s in package mimi", other, c, name)
+			fail("%s and %s are both %s in Go", other, c, name)
 		}
 		owner[name] = c
 		w.names[c] = name
@@ -241,15 +250,21 @@ func (w *raw) types() string {
 	o.p("// CurrentAPIVersion is the API these bindings were generated for: what")
 	o.p("// [ApplicationInfo.ApiVersion] takes.")
 	o.p("const CurrentAPIVersion Version = %d<<48 | %d<<32 | %d\n", w.r.Version[0], w.r.Version[1], w.r.Version[2])
-	for _, t := range w.r.BaseTypes {
+	w.writeTypes(&o)
+	return o.String()
+}
+
+// writeTypes writes the types and values, and what checks the structs' layout.
+func (w *raw) writeTypes(o *writer) {
+	for _, t := range w.out.BaseTypes {
 		o.doc("", w.docs(t.Comment))
 		o.p("type %s %s\n", w.names[t.Name], w.baseType(t.C))
 	}
-	for _, h := range w.r.Handles {
+	for _, h := range w.out.Handles {
 		o.doc("", w.docs(h.Comment))
 		o.p("type %s uintptr\n", w.names[h.Name])
 	}
-	for _, e := range w.r.Enums {
+	for _, e := range w.out.Enums {
 		name := w.names[e.Name]
 		if e.Bitmask {
 			// Its values are of the flags' type, which was written above.
@@ -261,7 +276,7 @@ func (w *raw) types() string {
 			if name == "" {
 				fail("no flags for %s", e.Name)
 			}
-		} else {
+		} else if !strings.Contains(name, ".") { // Else it's package mimi's, with more values.
 			o.doc("", w.docs(e.Comment))
 			o.p("type %s int32\n", name)
 		}
@@ -275,7 +290,7 @@ func (w *raw) types() string {
 		}
 		o.p(")\n")
 	}
-	for _, v := range w.r.Constants {
+	for _, v := range w.out.Constants {
 		o.doc("", w.docs(v.Comment))
 		t := ""
 		if c := v.Attrs["type"]; c == "MimiBool32" {
@@ -283,7 +298,7 @@ func (w *raw) types() string {
 		}
 		o.p("const %s%s = %s\n", w.names[v.Name], t, v.Value)
 	}
-	for _, s := range w.r.Structs {
+	for _, s := range w.out.Structs {
 		o.doc("", w.docs(s.Comment))
 		name := w.names[s.Name]
 		o.p("type %s struct {", name)
@@ -293,10 +308,17 @@ func (w *raw) types() string {
 		}
 		o.p("}\n")
 	}
-	o.p("// Each struct is laid out as C's: bridge.gen.c checks the header's against")
-	o.p("// the same numbers.")
+	if len(w.out.Structs) == 0 {
+		return
+	}
+	if w.out == w.r {
+		o.p("// Each struct is laid out as C's: bridge.gen.c checks the header's against")
+		o.p("// the same numbers.")
+	} else {
+		o.p("// Each struct is laid out as C's.")
+	}
 	o.p("var (")
-	for _, s := range w.r.Structs {
+	for _, s := range w.out.Structs {
 		size, _, offsets := w.structLayout(s)
 		name := w.names[s.Name]
 		o.p("\t_ = [1]struct{}{}[unsafe.Sizeof(%s{})-%d]", name, size)
@@ -305,7 +327,6 @@ func (w *raw) types() string {
 		}
 	}
 	o.p(")")
-	return o.String()
 }
 
 // ── Commands ────────────────────────────────────────────────────────────────
@@ -392,38 +413,9 @@ func (w *raw) commands() string {
 			name = hidden
 			o.p("// %s is %s's call alone.", name, w.names[c.Name])
 		} else {
-			o.doc("", w.docs(c.Comment))
-			if c.AnyThread() {
-				o.p("//\n// Any thread may call it.")
-			}
+			w.commandDocs(&o, c)
 		}
-		var params, args []string
-		for _, p := range c.Params {
-			n := param(p.Name)
-			t := w.goType(p)
-			to := "%s"
-			if w.bridgeType(p) == "uint8_t*" {
-				to = "(*C.uint8_t)(%s)"
-			}
-			switch {
-			case p.Array != "":
-				params = append(params, n+" *"+t)
-				args = append(args, fmt.Sprintf(to, "unsafe.Pointer("+n+")"))
-			case w.byValue(p):
-				params = append(params, n+" "+t)
-				args = append(args, fmt.Sprintf(to, "unsafe.Pointer(&"+n+")"))
-			case strings.HasSuffix(w.bridgeType(p), "*"):
-				params = append(params, n+" "+t)
-				args = append(args, fmt.Sprintf(to, "unsafe.Pointer("+n+")"))
-			default:
-				params = append(params, n+" "+t)
-				args = append(args, fmt.Sprintf("C.%s(%s)", w.bridgeType(p), n))
-			}
-		}
-		ret := w.baseType(c.Returns)
-		o.p("func %s(%s) %s {", name, strings.Join(params, ", "), ret)
-		o.p("\treturn %s(C.go_%s(%s))", ret, c.Name, strings.Join(args, ", "))
-		o.p("}\n")
+		w.writeCommand(&o, c, name, "go_"+c.Name)
 	}
 	o.p("// extensionCommands is how many functions each extension adds: what")
 	o.p("// [CreateInstance] takes for those an instance enables.")
@@ -435,13 +427,53 @@ func (w *raw) commands() string {
 	return o.String()
 }
 
+func (w *raw) commandDocs(o *writer, c *registry.Command) {
+	o.doc("", w.docs(c.Comment))
+	if c.AnyThread() {
+		o.p("//\n// Any thread may call it.")
+	}
+}
+
+// writeCommand writes a command's Go function: a call of a C function, given what
+// goes before the command's own arguments.
+func (w *raw) writeCommand(o *writer, c *registry.Command, name, function string, first ...string) {
+	var params []string
+	args := first
+	for _, p := range c.Params {
+		n := param(p.Name)
+		t := w.goType(p)
+		to := "%s"
+		if w.bridgeType(p) == "uint8_t*" {
+			to = "(*C.uint8_t)(%s)"
+		}
+		switch {
+		case p.Array != "":
+			params = append(params, n+" *"+t)
+			args = append(args, fmt.Sprintf(to, "unsafe.Pointer("+n+")"))
+		case w.byValue(p):
+			params = append(params, n+" "+t)
+			args = append(args, fmt.Sprintf(to, "unsafe.Pointer(&"+n+")"))
+		case strings.HasSuffix(w.bridgeType(p), "*"):
+			params = append(params, n+" "+t)
+			args = append(args, fmt.Sprintf(to, "unsafe.Pointer("+n+")"))
+		default:
+			params = append(params, n+" "+t)
+			args = append(args, fmt.Sprintf("C.%s(%s)", w.bridgeType(p), n))
+		}
+	}
+	ret := w.baseType(c.Returns)
+	o.p("func %s(%s) %s {", name, strings.Join(params, ", "), ret)
+	o.p("\treturn %s(C.%s(%s))", ret, function, strings.Join(args, ", "))
+	o.p("}\n")
+}
+
 // ── Callbacks ───────────────────────────────────────────────────────────────
 
 // goCallbacks is the callback types Go functions can stand for: those that
 // give back a userData, which finds the function.
 func (w *raw) goCallbacks() []registry.FuncPointer {
 	var out []registry.FuncPointer
-	for _, f := range w.r.FuncPointers {
+	for _, f := range w.out.FuncPointers {
 		if n := len(f.Params); n > 0 {
 			last := f.Params[n-1]
 			if last.Type == "void" && last.Pointers == 1 && !last.Const {
@@ -457,8 +489,15 @@ func callbackName(f registry.FuncPointer) string { return strings.TrimPrefix(f.N
 func (w *raw) callbacks() string {
 	var o writer
 	o.p("%spackage mimi\n\n// #include \"bridge.gen.h\"\nimport \"C\"\n\nimport \"unsafe\"\n", header)
+	w.writeCallbacks(&o, "guard()()", "userDataValue")
+	return o.String()
+}
+
+// writeCallbacks writes the callbacks' types, and for each that Go functions can
+// stand for what C calls: given what's deferred there, and what finds the function.
+func (w *raw) writeCallbacks(o *writer, guard, value string) {
 	callbacks := w.goCallbacks()
-	for _, f := range w.r.FuncPointers {
+	for _, f := range w.out.FuncPointers {
 		o.doc("", w.docs(f.Comment))
 		o.p("type %s uintptr\n", w.names[f.Name])
 	}
@@ -492,13 +531,21 @@ func (w *raw) callbacks() string {
 		o.p("// %s is a Go function for a [%s], without its userData.", name, w.names[f.Name])
 		o.p("type %s func(%s)%s\n", name, strings.Join(params, ", "), ret)
 		o.p("// Call%s is the [%s] that calls the [%s] its userData is", name, w.names[f.Name], name)
-		o.p("// for: see [NewUserData].")
-		o.p("var Call%s = %s(uintptr(C.go_cb_%s))\n", name, w.names[f.Name], name)
+		if w.out == w.r {
+			o.p("// for: see [NewUserData].")
+		} else {
+			o.p("// for: see [mimi.NewUserData].")
+		}
+		pointer := "C.go_cb_" + name
+		if w.out != w.r {
+			pointer = "C.pointer_" + name + "()"
+		}
+		o.p("var Call%s = %s(uintptr(%s))\n", name, w.names[f.Name], pointer)
 		o.p("//export goCallback%s", name)
 		o.p("func goCallback%s(%s)%s {", name,
 			strings.Join(append(exportParams, "userData C.uintptr_t"), ", "), exportRet)
-		o.p("\tdefer guard()()")
-		o.p("\tif f, ok := userDataValue(uintptr(userData)).(%s); ok {", name)
+		o.p("\tdefer %s", guard)
+		o.p("\tif f, ok := %s(uintptr(userData)).(%s); ok {", value, name)
 		call := fmt.Sprintf("f(%s)", strings.Join(args, ", "))
 		if ret != "" {
 			call = "result = C.uintptr_t(" + call + ")"
@@ -509,7 +556,6 @@ func (w *raw) callbacks() string {
 		}
 		o.p("}\n")
 	}
-	return o.String()
 }
 
 // ── The bridge ──────────────────────────────────────────────────────────────

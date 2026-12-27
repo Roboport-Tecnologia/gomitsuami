@@ -192,8 +192,9 @@ func CreateInstance(createInfo *InstanceCreateInfo, instance *Instance) Result {
 		return result
 	}
 	for _, name := range GoStrings(createInfo.EnabledExtensionNames, createInfo.EnabledExtensionCount) {
+		bindExtension(*instance, name)
 		if extensionCommands[name] == 0 {
-			continue // Another author's: its own package binds it.
+			continue // Another author's: see BindExtension.
 		}
 		c := C.CString(name)
 		C.go_load_extension(C.uintptr_t(*instance), c)
@@ -208,8 +209,61 @@ func DestroyInstance(instance Instance) Result {
 	result := destroyInstance(instance)
 	if !result.Failed() {
 		C.go_forget_extensions()
+		forgetExtensions()
 	}
 	return result
+}
+
+// bound is the extensions that packages beside this one have.
+var bound struct {
+	sync.Mutex
+	extensions map[string][]boundExtension
+}
+
+type boundExtension struct {
+	names     []string
+	functions []uintptr
+}
+
+// BindExtension has [CreateInstance] find the functions of an extension this package
+// doesn't have, by their C names, whenever an instance enables it, and put each in
+// functions, at its name's place. They're 0 while no instance has them. What
+// mitsuami-gen writes for an extension calls it as the program starts.
+func BindExtension(name string, names []string, functions []uintptr) {
+	if len(names) != len(functions) {
+		panic("mimi: BindExtension takes a function for each name")
+	}
+	bound.Lock()
+	defer bound.Unlock()
+	if bound.extensions == nil {
+		bound.extensions = map[string][]boundExtension{}
+	}
+	bound.extensions[name] = append(bound.extensions[name], boundExtension{names, functions})
+}
+
+func bindExtension(instance Instance, name string) {
+	bound.Lock()
+	defer bound.Unlock()
+	for _, e := range bound.extensions[name] {
+		for i, name := range e.names {
+			c := C.CString(name)
+			var function PFNVoidFunction
+			if GetInstanceProcAddr(instance, (*byte)(unsafe.Pointer(c)), &function) == Success {
+				e.functions[i] = uintptr(function)
+			}
+			C.free(unsafe.Pointer(c))
+		}
+	}
+}
+
+func forgetExtensions() {
+	bound.Lock()
+	defer bound.Unlock()
+	for _, extensions := range bound.extensions {
+		for _, e := range extensions {
+			clear(e.functions)
+		}
+	}
 }
 
 // ── Callbacks ───────────────────────────────────────────────────────────────
@@ -243,10 +297,26 @@ func userDataValue(u uintptr) any {
 func guard() func() {
 	return func() {
 		if r := recover(); r != nil {
-			fmt.Fprintf(os.Stderr, "panic: %v [in a mitsuami callback]\n\n%s", r, debug.Stack())
-			os.Exit(2)
+			callbackPanicked(r)
 		}
 	}
+}
+
+// CallbackValue is the value a callback's userData stands for (see [NewUserData]),
+// or nil. It's for the callbacks mitsuami-gen writes.
+func CallbackValue(userData uintptr) any { return userDataValue(userData) }
+
+// EndCallback is deferred by a callback that C calls, so that a panic in it ends the
+// process instead of unwinding into C. It's for those mitsuami-gen writes.
+func EndCallback() {
+	if r := recover(); r != nil {
+		callbackPanicked(r)
+	}
+}
+
+func callbackPanicked(r any) {
+	fmt.Fprintf(os.Stderr, "panic: %v [in a mitsuami callback]\n\n%s", r, debug.Stack())
+	os.Exit(2)
 }
 
 // ReadString reads a string by the API's two calls: for how large it is, then

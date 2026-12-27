@@ -89,6 +89,29 @@ is a `cgo.Handle` to the Go function. Those without a userData (a plug-in's
   gone before its `OnDestroyed` handlers take away a menu that reads it. Python's items take a value or a
   function for each field: Go has no such union.
 
+### 3.1 Extensions that aren't libmitsuami's
+
+`cmd/mitsuami-gen` writes an app the raw layer of one, by the generator that writes
+package mimi's (`internal/generator`), from the extension's fragment. It carries the
+core's registry (`registry/registry.go` embeds it), so it runs from the app's module, at
+the version the app uses. As in mitsuamia, it's the raw layer alone. An extension's
+create call takes flags, paths and lists that only its author knows how to say in Go,
+and extras' generated controls would refuse most of them.
+
+- **No header.** cgo can't be told where another module's headers are, and the app
+  would have to keep the extension's too. The file calls each function by the C ABI,
+  through a pointer, and has C only for the structs that go by value.
+- **Functions** are found by `mimi.BindExtension`, as an instance enables the extension,
+  and forgotten as it ends, as mimi's own are.
+- **Names** keep their tag (`CreateEditorBTV`), so two extensions fit in one package. The
+  file's name has no underscore: Go takes `_windows` there for a constraint.
+- `extend.go` is what a hand-written control needs of package mitsuami, by hand too.
+
+`internal/meter` tests it with a plug-in in C, built by the test with cgo's compiler:
+structs by value both ways, arrays, a callback, events, a request and an error of its
+own. On 2026-12-26 bemtvi's editor (`MIMI_BTV_editor`) ran from a module apart, on GTK
+and Kirigami: its config, messages, Lua and exit.
+
 ## 4. Goroutines
 
 - The main goroutine is locked to the main thread by an `init`, and `Run` gives it
@@ -236,4 +259,3 @@ hears clicks, and which menu each `BUILDS_*` property builds (`target=`).
 - Rendering on a GPU surface on macOS and Windows.
 - `mitsuami-bundle` downloading a release by a checksum kept here, once libmitsuami
   publishes them.
-- An app's own extension: the generator reads only `registry/`.

@@ -19,6 +19,7 @@ type NodeBase struct {
 	kind     mimi.NodeKind
 	self     Node // The kind's own type, which has this in it.
 	handlers map[mimi.StructureType][]*handler
+	events   map[mimi.StructureType]*signal[*mimi.EventDataBaseHeader] // Extensions'.
 	menus    *menus
 	rows     rowsView // A list's, table's or tree's.
 	draw     func(*Canvas, Size)
@@ -94,7 +95,7 @@ func (n *NodeBase) gone() {
 	delete(current.nodes, n.handle)
 	n.dead = true
 	n.menus.forget()
-	n.handlers, n.menus, n.draw, n.tweak, n.sections = nil, nil, nil, nil, nil
+	n.handlers, n.events, n.menus, n.draw, n.tweak, n.sections = nil, nil, nil, nil, nil, nil
 	if n.tweaking != 0 {
 		unlisten(n.tweaking)
 		n.tweaking = 0

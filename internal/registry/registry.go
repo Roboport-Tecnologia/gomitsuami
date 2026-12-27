@@ -6,11 +6,11 @@
 package registry
 
 import (
+	"bytes"
 	"encoding/xml"
 	"fmt"
 	"io"
-	"os"
-	"path/filepath"
+	"io/fs"
 	"regexp"
 	"sort"
 	"strconv"
@@ -274,39 +274,41 @@ func (n *node) comment() string {
 
 // ── Reading ─────────────────────────────────────────────────────────────────
 
-// Load reads mimi.xml and every fragment beside it in a folder.
-func Load(dir string) (*Registry, error) {
+// Load reads mimi.xml and every fragment beside it.
+func Load(files fs.FS) (*Registry, error) {
 	r := &Registry{
 		structs:  map[string]*Struct{},
 		enums:    map[string]*Enum{},
 		commands: map[string]*Command{},
 		typeExt:  map[string]string{},
 	}
-	fragments, err := filepath.Glob(filepath.Join(dir, "mimi_*.xml"))
+	fragments, err := fs.Glob(files, "mimi_*.xml")
 	if err != nil {
 		return nil, err
 	}
 	sort.Strings(fragments)
-	for i, path := range append([]string{filepath.Join(dir, "mimi.xml")}, fragments...) {
-		if err := r.read(path, i == 0); err != nil {
-			return nil, fmt.Errorf("%s: %w", path, err)
+	for i, name := range append([]string{"mimi.xml"}, fragments...) {
+		text, err := fs.ReadFile(files, name)
+		if err != nil {
+			return nil, err
+		}
+		if err := r.read(text, i == 0); err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
 		}
 	}
 	return r, nil
 }
+
+// Add reads another extension's fragment, on top of what's there.
+func (r *Registry) Add(fragment []byte) error { return r.read(fragment, false) }
 
 var (
 	versionPattern = regexp.MustCompile(`\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)`)
 	arrayPattern   = regexp.MustCompile(`\[\s*(\w+)\s*\]`)
 )
 
-func (r *Registry) read(path string, core bool) error {
-	f, err := os.Open(path)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = f.Close() }()
-	doc, err := parseXML(f)
+func (r *Registry) read(text []byte, core bool) error {
+	doc, err := parseXML(bytes.NewReader(text))
 	if err != nil {
 		return err
 	}

@@ -70,7 +70,8 @@ var current struct {
 	live      map[*menu]struct{} // Those that follow state, of any owner.
 	// Whether they're to be read again once this turn is over.
 	refreshing bool
-	bars       uint32 // How many windows have had a menu bar.
+	bars       uint32                                                    // How many windows have had a menu bar.
+	events     map[mimi.StructureType]*signal[*mimi.EventDataBaseHeader] // Extensions', about no node.
 }
 
 // Run runs the app until its last window closes or [Exit]. ready is called once
@@ -162,7 +163,7 @@ func runInstance(instance mimi.Instance) (err error) {
 		for listener := range current.listeners {
 			listener.Delete()
 		}
-		current.nodes, current.listeners, current.ready = nil, nil, nil
+		current.nodes, current.listeners, current.ready, current.events = nil, nil, nil, nil
 	}()
 	if f := current.app.OnCreated; f != nil {
 		guarded(func() { f(instance) })
@@ -357,6 +358,9 @@ func onEvent(event *mimi.EventDataBaseHeader) {
 			default:
 				asked := event.Type == mimi.TypeEventDataWindowCloseRequested
 				unheard := asked && len(n.handlers[event.Type]) == 0
+				if s := n.events[event.Type]; s != nil {
+					s.emit(event)
+				}
 				n.dispatch(event)
 				if unheard {
 					n.Destroy() // As the user asked.
@@ -387,6 +391,10 @@ func onEvent(event *mimi.EventDataBaseHeader) {
 				Files:            mimi.GoStrings(e.Files, e.FileCount),
 				WorkingDirectory: mimi.GoString(e.WorkingDirectory),
 			})
+		default:
+			if s := current.events[event.Type]; s != nil {
+				s.emit(event)
+			}
 		}
 	})
 }

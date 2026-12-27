@@ -1,9 +1,13 @@
 package registry
 
-import "testing"
+import (
+	"testing"
+
+	files "github.com/Roboport-Tecnologia/gomitsuami/registry"
+)
 
 func TestLoad(t *testing.T) {
-	r, err := Load("../../registry")
+	r, err := Load(files.Files)
 	if err != nil {
 		t.Fatal(err)
 	}

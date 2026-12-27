@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<registry>
+    <comment>MIMI_XGO_meter: an extension for this module's tests alone, laid out as mitsuami-ffi-gen writes one. testdata/meter.c is its plug-in.</comment>
+    <types>
+        <type category="define">#define <name>MIMI_MAX_METER_UNIT_SIZE_XGO</name> 8</type>
+        <type category="bitmask" bitvalues="MimiMeterCreateFlagBitsXGO">typedef <type>MimiFlags64</type> <name>MimiMeterCreateFlagsXGO</name>;<comment>How a meter starts.</comment></type>
+        <type category="funcpointer" name="PFN_mimiMeterCallbackXGO">typedef <type>void</type> (*<name>PFN_mimiMeterCallbackXGO</name>)(<type>MimiNode</type> <name>meter</name>, <type>MimiMeterRangeXGO</type> <name>range</name>, <type>MimiExtent2Df</type> <name>size</name>, <type>double</type> <name>level</name>, <type>void</type>* <name>userData</name>);<comment>Called with a meter's level as it changes, before `MIMI_TYPE_EVENT_DATA_METER_LEVEL_CHANGED_XGO`.</comment></type>
+        <type category="struct" name="MimiMeterRangeXGO">
+            <comment>What a meter's level is within.</comment>
+            <member><type>double</type> <name>min</name></member>
+            <member><type>double</type> <name>max</name></member>
+        </type>
+        <type category="struct" name="MimiMeterCreateInfoXGO">
+            <comment>What `mimiCreateMeterXGO` makes.</comment>
+            <member values="MIMI_TYPE_METER_CREATE_INFO_XGO"><type>MimiStructureType</type> <name>type</name></member>
+            <member optional="true">const <type>void</type>* <name>next</name></member>
+            <member optional="true"><type>MimiNode</type> <name>parent</name></member>
+            <member optional="true"><type>void</type>* <name>userData</name></member>
+            <member><type>MimiMeterCreateFlagsXGO</type> <name>flags</name></member>
+            <member optional="true" len="null-terminated">const <type>char</type>* <name>label</name><comment>What it says before its level.</comment></member>
+            <member><type>MimiMeterRangeXGO</type> <name>range</name></member>
+            <member><type>uint32_t</type> <name>unitCount</name></member>
+            <member len="unitCount">const <type>char</type>* const* <name>units</name><comment>Its units: the first that fits is used.</comment></member>
+        </type>
+        <type category="struct" name="MimiEventDataMeterLevelChangedXGO" returnedonly="true" parentstruct="MimiEventDataNodeHeader">
+            <comment>A meter's level changed.</comment>
+            <member values="MIMI_TYPE_EVENT_DATA_METER_LEVEL_CHANGED_XGO"><type>MimiStructureType</type> <name>type</name></member>
+            <member optional="true">const <type>void</type>* <name>next</name></member>
+            <member><type>MimiNode</type> <name>node</name></member>
+            <member optional="true"><type>void</type>* <name>nodeUserData</name></member>
+            <member><type>double</type> <name>level</name></member>
+            <member optional="true" len="null-terminated">const <type>char</type>* <name>text</name></member>
+        </type>
+        <type category="struct" name="MimiEventDataMeterReadXGO" returnedonly="true" parentstruct="MimiEventDataRequestHeader">
+            <comment>`mimiReadMeterXGO`'s answer.</comment>
+            <member values="MIMI_TYPE_EVENT_DATA_METER_READ_XGO"><type>MimiStructureType</type> <name>type</name></member>
+            <member optional="true">const <type>void</type>* <name>next</name></member>
+            <member><type>MimiRequest</type> <name>request</name></member>
+            <member optional="true"><type>void</type>* <name>userData</name></member>
+            <member><type>MimiRequestOutcome</type> <name>outcome</name></member>
+            <member><type>double</type> <name>level</name></member>
+        </type>
+        <type category="struct" name="MimiEventDataMetersCountedXGO" returnedonly="true" parentstruct="MimiEventDataBaseHeader">
+            <comment>`mimiCountMetersXGO`'s: about no node.</comment>
+            <member values="MIMI_TYPE_EVENT_DATA_METERS_COUNTED_XGO"><type>MimiStructureType</type> <name>type</name></member>
+            <member optional="true">const <type>void</type>* <name>next</name></member>
+            <member><type>uint32_t</type> <name>count</name></member>
+        </type>
+    </types>
+    <enums name="API Constants">
+        <enum value="8" name="MIMI_MAX_METER_UNIT_SIZE_XGO" comment="The largest unit's size, its NUL included."/>
+    </enums>
+    <enums name="MimiMeterCreateFlagBitsXGO" type="bitmask">
+        <enum value="0x1" name="MIMI_METER_CREATE_FULL_BIT_XGO" comment="It starts at the end of its range, not at its start."/>
+    </enums>
+    <commands>
+        <command>
+            <proto><type>MimiResult</type> <name>mimiCreateMeterXGO</name></proto>
+            <param><type>MimiInstance</type> <name>instance</name></param>
+            <param>const <type>MimiMeterCreateInfoXGO</type>* <name>createInfo</name></param>
+            <param kind="MIMI_NODE_KIND_TEXT"><type>MimiNode</type>* <name>meter</name></param>
+            <comment>Makes a meter, a text that says its level.</comment>
+        </command>
+        <command>
+            <proto><type>MimiResult</type> <name>mimiSetMeterLevelXGO</name></proto>
+            <param made="mimiCreateMeterXGO.meter"><type>MimiNode</type> <name>meter</name></param>
+            <param><type>double</type> <name>level</name></param>
+            <comment>Sets the level. One out of the range is `MIMI_ERROR_METER_LEVEL_XGO`.</comment>
+        </command>
+        <command>
+            <proto><type>MimiResult</type> <name>mimiSetMeterRangeXGO</name></proto>
+            <param made="mimiCreateMeterXGO.meter"><type>MimiNode</type> <name>meter</name></param>
+            <param><type>MimiMeterRangeXGO</type> <name>range</name></param>
+            <comment>Sets what the level is within.</comment>
+        </command>
+        <command>
+            <proto><type>MimiResult</type> <name>mimiSetMeterCallbackXGO</name></proto>
+            <param made="mimiCreateMeterXGO.meter"><type>MimiNode</type> <name>meter</name></param>
+            <param optional="true"><type>PFN_mimiMeterCallbackXGO</type> <name>pfnCallback</name></param>
+            <param optional="true"><type>void</type>* <name>userData</name></param>
+            <comment>Calls `pfnCallback` with the level as it changes; NULL: no more.</comment>
+        </command>
+        <command>
+            <proto><type>MimiResult</type> <name>mimiGetMeterUnitXGO</name></proto>
+            <param made="mimiCreateMeterXGO.meter"><type>MimiNode</type> <name>meter</name></param>
+            <param><type>char</type> <name>unit</name>[<enum>MIMI_MAX_METER_UNIT_SIZE_XGO</enum>]</param>
+            <comment>The unit in use.</comment>
+        </command>
+        <command answer="MIMI_TYPE_EVENT_DATA_METER_READ_XGO">
+            <proto><type>MimiResult</type> <name>mimiReadMeterXGO</name></proto>
+            <param made="mimiCreateMeterXGO.meter"><type>MimiNode</type> <name>meter</name></param>
+            <param optional="true"><type>void</type>* <name>userData</name></param>
+            <param optional="true"><type>MimiRequest</type>* <name>request</name></param>
+            <comment>Reads the level, a turn later: `MIMI_TYPE_EVENT_DATA_METER_READ_XGO`.</comment>
+        </command>
+        <command>
+            <proto><type>MimiResult</type> <name>mimiCountMetersXGO</name></proto>
+            <param><type>MimiInstance</type> <name>instance</name></param>
+            <comment>Sends `MIMI_TYPE_EVENT_DATA_METERS_COUNTED_XGO`, with how many were made.</comment>
+        </command>
+    </commands>
+    <extensions>
+        <extension name="MIMI_XGO_meter" number="12001" type="instance" supported="mimi">
+            <require>
+                <enum value="1" name="MIMI_XGO_meter_SPEC_VERSION"/>
+                <enum value="&quot;MIMI_XGO_meter&quot;" name="MIMI_XGO_METER_EXTENSION_NAME"/>
+                <enum value="1012000001" extends="MimiStructureType" name="MIMI_TYPE_METER_CREATE_INFO_XGO"/>
+                <enum value="1012000101" extends="MimiStructureType" name="MIMI_TYPE_EVENT_DATA_METER_LEVEL_CHANGED_XGO"/>
+                <enum value="1012000200" extends="MimiStructureType" name="MIMI_TYPE_EVENT_DATA_METER_READ_XGO"/>
+                <enum value="1012000300" extends="MimiStructureType" name="MIMI_TYPE_EVENT_DATA_METERS_COUNTED_XGO"/>
+                <enum value="-1012000001" extends="MimiResult" name="MIMI_ERROR_METER_LEVEL_XGO"/>
+                <type name="MimiMeterCreateFlagsXGO"/>
+                <type name="PFN_mimiMeterCallbackXGO"/>
+                <type name="MimiMeterRangeXGO"/>
+                <type name="MimiMeterCreateInfoXGO"/>
+                <type name="MimiEventDataMeterLevelChangedXGO"/>
+                <type name="MimiEventDataMeterReadXGO"/>
+                <type name="MimiEventDataMetersCountedXGO"/>
+                <command name="mimiCreateMeterXGO"/>
+                <command name="mimiSetMeterLevelXGO"/>
+                <command name="mimiSetMeterRangeXGO"/>
+                <command name="mimiSetMeterCallbackXGO"/>
+                <command name="mimiGetMeterUnitXGO"/>
+                <command name="mimiReadMeterXGO"/>
+                <command name="mimiCountMetersXGO"/>
+            </require>
+        </extension>
+    </extensions>
+</registry>

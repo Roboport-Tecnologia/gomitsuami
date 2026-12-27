@@ -1,4 +1,4 @@
-package main
+package generator
 
 // features are methods written here whose types are the registry's: each goes
 // on the types of the kinds its call takes (kinds on its node parameter), so a
