@@ -235,6 +235,12 @@ goes by the library it finds, so a Linux app can be bundled on a Mac. In a macOS
 the plug-in is under `Contents/Frameworks` too, as the library looks for it beside
 itself, and the licences are in `Contents/Resources`, where signing wants data.
 
+**On Windows an app ships the WinUI library, without `win32-fallback`** (the user's
+decision, 2026-12-27). Win32 lacks some of WinUI's controls, and there's no way to know
+that an app uses none of them: with the fallback it would open on an older Windows and
+fail there on one. An app that's been tested on Win32 may still choose it. When
+`mitsuami-bundle` downloads releases, WinUI's is the one it takes.
+
 `TestShipped` ships its own program with a real libmitsuami, moves the folder and runs
 it: the library and extras must come from there. On macOS it's a bundle signed ad hoc,
 which `codesign` checks. It needs `MITSUAMI_RELEASE`, a release or an install's folder.

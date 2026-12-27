@@ -132,8 +132,9 @@ system needs:
   library, then the app, with one identity. The bundle's `Info.plist` is yours.
 - **Windows:** the Visual C++ runtime, and for WinUI Windows 11 24H2 or newer, with the
   Windows App Runtime 2.4 or newer. An app packaged as MSIX runs from Windows 10 1809.
-  To open on older ones too, ship a library built with libmitsuami's `win32-fallback`:
-  it runs on Win32 where WinUI can't.
+  libmitsuami can also be built with `win32-fallback`, to run on Win32 where WinUI can't.
+  That isn't the default: Win32 lacks some controls, and nothing says beforehand whether
+  an app uses one. Choose it only for an app you've tested there.
 
 ## Developing
 
