@@ -207,8 +207,9 @@ itself, and the licences are in `Contents/Resources`, where signing wants data.
 it: the library and extras must come from there. On macOS it's a bundle signed ad hoc,
 which `codesign` checks. It needs `MITSUAMI_RELEASE`, a release or an install's folder.
 It passed on 2026-12-26 on GTK and Kirigami, with a release made from libmitsuami
-`355f029`. It hasn't run on macOS or Windows: `TestPlatforms` checks their layouts with
-files that stand for the real ones.
+`355f029`, and on WinUI and Win32 with the same, installed by CMake (run by
+mitsuami-windows-agent, at `d966f98`). It hasn't run on macOS: `TestPlatforms` checks
+each layout with files that stand for the real ones.
 
 ## 6. What the C API or the registry lacks
 
@@ -231,7 +232,7 @@ hears clicks, and which menu each `BUILDS_*` property builds (`target=`).
 - Embedded mode (`mimiPumpEvents`), for a host with a loop of its own. The raw
   layer has it.
 - Rendering on a GPU surface on macOS and Windows.
-- `TestShipped` on macOS and Windows.
+- `TestShipped` on macOS.
 - `mitsuami-bundle` downloading a release by a checksum kept here, once libmitsuami
   publishes them.
 - An app's own extension: the generator reads only `registry/`.

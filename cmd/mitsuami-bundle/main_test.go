@@ -344,19 +344,23 @@ func TestShipped(t *testing.T) {
 	if err := os.Rename(made, moved); err != nil {
 		t.Fatal(err)
 	}
-	app := exec.Command(filepath.Join(moved, program))
-	app.Dir = t.TempDir()
-	app.Env = slices.DeleteFunc(os.Environ(), func(v string) bool {
-		return strings.HasPrefix(v, "MITSUAMI_LIBRARY=") || strings.HasPrefix(v, "MIMI_EXTENSION_PATH=")
-	})
-	app.Env = append(app.Env, "MITSUAMI_BUNDLE_APP=1")
-	out, err := app.CombinedOutput()
+	run := func() (string, error) {
+		app := exec.Command(filepath.Join(moved, program))
+		app.Dir = t.TempDir()
+		app.Env = slices.DeleteFunc(os.Environ(), func(v string) bool {
+			return strings.HasPrefix(v, "MITSUAMI_LIBRARY=") || strings.HasPrefix(v, "MIMI_EXTENSION_PATH=")
+		})
+		app.Env = append(app.Env, "MITSUAMI_BUNDLE_APP=1")
+		out, err := app.CombinedOutput()
+		return string(out), err
+	}
+	out, err := run()
 	if err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
 	t.Logf("%s", out)
 	var loaded []string
-	for line := range strings.Lines(string(out)) {
+	for line := range strings.Lines(out) {
 		if file, ok := strings.CutPrefix(strings.TrimSpace(line), "loaded "); ok {
 			loaded = append(loaded, file)
 		}
@@ -376,8 +380,18 @@ func TestShipped(t *testing.T) {
 			t.Errorf("it loaded %s, which isn't its own", file)
 		}
 	}
-	if runtime.GOOS == "linux" && !slices.ContainsFunc(loaded, func(file string) bool { return strings.Contains(file, "extras") }) {
-		t.Error("it loaded no extras")
+	// Without its plug-in it has no extras: they came from there, on every platform.
+	for _, file := range files {
+		if strings.Contains(file, "extras") {
+			if err := os.Remove(filepath.Join(moved, strings.TrimPrefix(file, made))); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if out, err := run(); err == nil || !strings.Contains(out, ex.Name) {
+		t.Errorf("without the plug-in, it says %v: %s", err, out)
+	} else {
+		t.Logf("without the plug-in: %s", out)
 	}
 }
 
