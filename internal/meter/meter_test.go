@@ -242,6 +242,11 @@ func TestGenerator(t *testing.T) {
 		"libmitsuami's own": {"MIMI_XGO_meter", "MIMI_ROP_extras", "", "has MIMI_ROP_extras already"},
 		"a type it lacks":   {"<type>MimiExtent2Df</type>", "<type>MimiExtent9Df</type>", "", "MimiExtent9Df"},
 		"a package's name":  {"", "", "my-app", "can't be a package's name"},
+		"code for a value":  {`value="1012000001"`, `value="1); func init() { panic(1) }; const (x = 1"`, "", "isn't a value"},
+		"code in a string":  {`value="&quot;MIMI_XGO_meter&quot;"`, `value="&quot;MIMI_XGO_meter&quot;; var x = 1 // &quot;"`, "", "isn't a value"},
+		"code for a name":   {"<name>level</name>", "<name>level) { system(\"x\"); } void f(int a</name>", "", "isn't a name"},
+		"code for a type":   {"<type>double</type> <name>min", "<type>double x; int</type> <name>min", "", "isn't a name"},
+		"another folder":    {`name="MIMI_XGO_meter" number`, `name="MIMI_XGO_/../../../meter" number`, "", "isn't an extension's name"},
 		"not a registry":    {"registry>", "other>", "", "no <registry>"},
 	} {
 		from := fragment

@@ -300,7 +300,12 @@ func Load(files fs.FS) (*Registry, error) {
 }
 
 // Add reads another extension's fragment, on top of what's there.
-func (r *Registry) Add(fragment []byte) error { return r.read(fragment, false) }
+func (r *Registry) Add(fragment []byte) error {
+	if err := r.read(fragment, false); err != nil {
+		return err
+	}
+	return r.validate()
+}
 
 var (
 	versionPattern = regexp.MustCompile(`\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)`)
