@@ -27,6 +27,8 @@ proposal. Don't guess and don't patch around it. List it in
 - `mimi/`: the raw layer. `mimi.go`, `loader.*` and `arena.go` are by hand.
 - The root: package mitsuami. `*.gen.go` are generated; the rest is by hand.
 - `mitsuamitest/`: for apps' tests, and this module's.
+- `examples/showcase`: a module of its own, as it draws with wgpu. `go.work` has it run
+  from the root by name (`./examples/showcase`), and `./...` leaves it out.
 - `cmd/mitsuami-gen`: the raw layer of an extension that isn't libmitsuami's, for an
   app (`internal/generator/extension.go`). `internal/meter` is one, for the tests, and
   `extend.go` what a control on it needs.

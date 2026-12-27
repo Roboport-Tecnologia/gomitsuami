@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -256,27 +257,76 @@ func TestFlows(t *testing.T) {
 
 // It renders on a compositor: tests/run-wayland.sh.
 func TestGPUSurfaceRenders(t *testing.T) {
-	if os.Getenv("GDK_BACKEND") != "wayland" {
+	if runtime.GOOS == "linux" && os.Getenv("GDK_BACKEND") != "wayland" {
 		t.Skip("it needs a compositor: tests/run-wayland.sh")
 	}
-	var s *scene
-	watch := onScene
-	onScene = func(made *scene) { s = made }
-	defer func() { onScene = watch }()
+	var w *world
+	watch := onWorld
+	onWorld = func(made *world) { w = made }
+	defer func() { onWorld = watch }()
+	frames := func() (n int, err error) {
+		w.with(func() { n, err = w.frames, w.err })
+		return n, err
+	}
 	run(t, "GPU surface", func(ui *mt.UI, _ *mi.Window) {
 		ui.Until("30 frames", func() bool {
-			s.mu.Lock()
-			defer s.mu.Unlock()
-			if s.err != nil {
-				panic(s.err)
+			n, err := frames()
+			if err != nil {
+				panic(err)
 			}
-			return s.frames >= 30
+			return n >= 30
 		})
 	})
-	frames := func() (n int) { s.with(func(s *scene) { n = s.frames }); return n }
-	before := frames() // The page is gone, and its renderer with it.
-	time.Sleep(50 * time.Millisecond)
-	if frames() != before {
-		t.Error("it still draws after its page went")
+	// The page is gone, and its renderer ends once its frame is drawn.
+	for end := time.Now().Add(5 * time.Second); ; {
+		before, _ := frames()
+		time.Sleep(100 * time.Millisecond)
+		if after, err := frames(); err != nil {
+			t.Fatalf("as its page went: %v", err)
+		} else if after == before {
+			return
+		}
+		if time.Now().After(end) {
+			t.Fatal("it still draws after its page went")
+		}
+	}
+}
+
+func TestWorld(t *testing.T) {
+	w := newWorld()
+	w.view = [2]float64{400, 300}
+	middle := mi.Point{X: 200, Y: 150}
+	if at, on := w.hit(middle); !on || at[2] < 1 || at[2] > 2 {
+		t.Errorf("the middle of the view meets the cube at %v, %v", at, on)
+	}
+	if w.press(mi.Point{X: 5, Y: 5}) || !w.press(middle) {
+		t.Error("a press takes the cube where it isn't, or not where it is")
+	}
+	w.turn = vec3{}
+	w.pointerMoved(mi.Point{X: 230, Y: 150})
+	if w.turn[1] <= 0 || w.turn[1] < 10*max(w.turn[0], -w.turn[0]) {
+		t.Errorf("pushed to the right, it turns by %v", w.turn)
+	}
+	for range 1000 {
+		w.step(0.05)
+	}
+	for i, a := range w.spin {
+		for j, b := range w.spin {
+			if d := a.dot(b); (i == j) != (d > 0.999 && d < 1.001) || i != j && (d > 0.001 || d < -0.001) {
+				t.Fatalf("its rotation is no longer one: %v", w.spin)
+			}
+		}
+	}
+	// Forward, and never into the cube.
+	w.capture(true)
+	w.held[mi.KeyCodeKeyW] = true
+	for range 200 {
+		w.step(0.05)
+		if n := w.eye.length(); n < 1.999 {
+			t.Fatalf("it flew into the cube: %v", w.eye)
+		}
+	}
+	if w.eye == (vec3{0, 0, 5}) {
+		t.Error("it didn't fly")
 	}
 }

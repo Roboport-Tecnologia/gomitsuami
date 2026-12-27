@@ -416,7 +416,7 @@ type (
 		Connection uintptr
 		Window     uint32
 	}
-	AppKitSurface struct{ View uintptr }            // NSView *: a Metal layer goes on it.
+	AppKitSurface struct{ View uintptr }            // NSView *: its layer is a CAMetalLayer.
 	Win32Surface  struct{ Hwnd, Hinstance uintptr } // HWND, HINSTANCE.
 )
 

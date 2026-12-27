@@ -50,8 +50,8 @@ Win32, which lacks a few controls, trees and native views don't work yet.
 
 `docs/ARCHITECTURE.md` has the design and why.
 
-`go run ./examples/showcase` shows every control and what it can do, and
-`examples/counter` is the program above.
+`go run ./examples/showcase` shows every control and what it can do, with a GPU surface
+drawn by wgpu, and `examples/counter` is the program above.
 
 ## Requirements
 

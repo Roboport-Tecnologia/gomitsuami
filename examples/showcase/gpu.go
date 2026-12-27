@@ -2,90 +2,84 @@ package main
 
 import (
 	"fmt"
-	"math"
-	"sync"
 
 	mi "github.com/Roboport-Tecnologia/gomitsuami"
 )
 
-// The GPU surface page: a cube the app draws with the GPU, on a goroutine of its
-// own at the display's pace, while the window's controls run on the app's.
+// The GPU surface page, from mitsuami's examples/gpu-surface: a surface presented to
+// from a goroutine of its own at the display's pace, while the window's controls run
+// on the app's.
 //
-// mitsuami names no renderer: GPUSurface.Acquire gives the native surface's
-// handles, for any. This one is a fragment shader on OpenGL ES through EGL
-// (gpu_linux.go), which a Wayland surface takes. Elsewhere the page says so, and
-// still shows the input the surface hears.
+//   - mitsuami names no renderer: GPUSurface.Acquire gives the native surface's
+//     handles, for any. This one is wgpu (gpu_render.go), on every platform, as Rust's
+//     is. It's why the showcase is a module of its own: the library depends on nothing.
+//   - The scene (scene.wgsl, Rust's as it is) is traced per pixel: a cube with glowing
+//     panels before stars, a nebula, a sun and a ringed planet.
+//   - The pointer leaves a trail of ink. Dragging the cube spins it the way it was
+//     pushed, and it keeps spinning.
+//   - A click elsewhere captures the pointer and the keyboard, as a game does: the mouse
+//     looks around, WASD flies (Space and Q, E up and down). Control+Option
+//     (Control+Alt) lets go.
 
-// scene is what the shader draws, shared by the app's goroutine and the
-// renderer's.
-type scene struct {
-	mu         sync.Mutex
-	yaw, pitch float64 // The cube's, in radians.
-	spin, lift float64 // How fast it turns, in radians a second.
-	speed      float64
-	glow       float64
-	frames     int
-	err        error
-}
+// onWorld hears each page's world: what the test counts frames of.
+var onWorld = func(*world) {}
 
-// onScene hears each page's scene: what the test counts frames of.
-var onScene = func(*scene) {}
-
-// step moves the scene on, and gives its angles and glow.
-func (s *scene) step(dt float64) (yaw, pitch, glow float64) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.yaw += s.spin * s.speed * dt
-	s.pitch += s.lift * s.speed * dt
-	s.glow *= math.Exp(-3 * dt)
-	// It slows to a lazy turn, however it was pushed.
-	ease := 1 - math.Exp(-0.5*dt)
-	s.spin += (0.5 - s.spin) * ease
-	s.lift -= s.lift * ease
-	s.frames++
-	return s.yaw, s.pitch, s.glow
-}
-
-func (s *scene) with(f func(*scene)) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	f(s)
-}
-
-// crossCursor is one the page draws.
+// crossCursor is one the page draws: black on white, pointing with its middle.
 func crossCursor() (mi.Pixels, mi.Point) {
 	const side = 17
 	pix := make([]byte, side*side*4)
 	for i := range side {
-		for _, at := range []int{i*side + side/2, side/2*side + i} {
-			copy(pix[at*4:], []byte{255, 200, 60, 255})
+		for _, at := range [][2]int{{i, side / 2}, {side / 2, i}} {
+			for _, d := range [][3]int{{-1, 0, 255}, {1, 0, 255}, {0, -1, 255}, {0, 1, 255}, {0, 0, 0}} {
+				x, y, shade := at[0]+d[0], at[1]+d[1], byte(d[2])
+				if x < 0 || x >= side || y < 0 || y >= side {
+					continue
+				}
+				// The black line wins over its neighbours' white edge.
+				if p := pix[(y*side+x)*4:]; p[3] == 0 || shade == 0 {
+					copy(p, []byte{shade, shade, shade, 255})
+				}
+			}
 		}
 	}
-	return mi.Pixels{Width: side, Height: side, Pix: pix}, mi.Point{X: side / 2, Y: side / 2}
+	return mi.Pixels{Width: side, Height: side, Pix: pix}, mi.Point{X: side/2 + 0.5, Y: side/2 + 0.5}
 }
 
 func gpuSurfacePage(window *mi.Window) mi.Node {
-	s := &scene{spin: 0.5, speed: 1}
-	onScene(s)
-	status, heard := grown(caption("Waiting for the surface")), caption("Drag the cube to spin it")
+	w := newWorld()
+	onWorld(w)
+	const drag, fly = "Drag the cube to spin it; click space to fly", "WASD flies, the mouse looks; Control+Option lets go"
+	status, hint := mi.NewText("Waiting for the surface"), grown(mi.NewText(drag))
 	view := mi.Lay(mi.NewGPUSurface(), mi.Layout{Grow: 1, MinHeight: mi.Points(240)})
 	view.SetLabel("A cube in space")
 	view.SetTakesInput(true)
+	capture := func(on bool) {
+		w.with(func() { w.capture(on) })
+		view.SetPointerLock(on)
+		view.SetKeyboardGrab(on)
+		hint.SetText(onOff(on, fly, drag))
+	}
 
-	var stop func() // Ends the renderer, and waits for it.
+	quit := make(chan struct{})
 	view.OnReady(func(mi.SurfaceSize) {
 		native, err := view.Acquire()
 		if err != nil {
 			status.SetText(err.Error())
 			return
 		}
-		quit, done := make(chan struct{}), make(chan struct{})
-		stop = func() { close(quit); <-done }
+		// Here, on the app's goroutine: on macOS it reads the view.
+		target, err := newTarget(native)
+		if err != nil {
+			native.Release()
+			status.SetText(err.Error())
+			return
+		}
 		go func() {
-			defer close(done)
-			defer native.Release() // Once nothing draws on it.
-			if err := render(native, s, quit); err != nil {
-				s.with(func(s *scene) { s.err = err })
+			// The native surface stays until it's released, after its page is gone
+			// too: nothing waits for the frame being drawn then.
+			defer native.Release()
+			if err := target.render(native, w, quit); err != nil {
+				w.with(func() { w.err = err })
 				_ = mi.Post(func() {
 					if !status.Destroyed() {
 						status.SetText(err.Error())
@@ -94,59 +88,72 @@ func gpuSurfacePage(window *mi.Window) mi.Node {
 			}
 		}()
 	})
+	view.OnDestroyed(func() { close(quit) })
 	view.OnResized(func(size mi.SurfaceSize) {
-		status.SetText(fmt.Sprintf("%d × %d pixels, at %.2g×", size.Width, size.Height, size.Scale))
-	})
-	view.OnDestroyed(func() {
-		if stop != nil {
-			stop()
-		}
+		w.with(func() { w.view = [2]float64{float64(size.Width) / size.Scale, float64(size.Height) / size.Scale} })
+		status.SetText(fmt.Sprintf("%d × %d pixels at %gx", size.Width, size.Height, size.Scale))
 	})
 
-	var last *mi.Point // Where the pointer was, while it drags.
-	view.OnButton(func(b mi.MouseButton, _ int, pressed bool, at mi.Point, _ mi.KeyModifierFlags) {
-		if last = nil; pressed && b == mi.MouseButtonPrimary {
-			last = &at
-		}
-	})
-	view.OnPointerMoved(func(at mi.Point, _ mi.KeyModifierFlags) {
-		if last == nil {
-			return
-		}
-		dx, dy := at.X-last.X, at.Y-last.Y
-		s.with(func(s *scene) {
-			s.yaw += dx / 100
-			s.pitch += dy / 100
-			s.spin, s.lift, s.glow = dx/2, dy/2, 1
+	view.OnPointerMoved(func(at mi.Point, _ mi.KeyModifierFlags) { w.with(func() { w.pointerMoved(at) }) })
+	view.OnPointerLeft(func() { w.with(func() { w.pointer, w.hover = nil, false }) })
+	view.OnMotion(func(d mi.Point) {
+		w.with(func() {
+			if w.captured && !w.raw {
+				w.look(d)
+			}
 		})
-		last = &at
 	})
-	view.OnPointerLeft(func() { last = nil })
-	view.OnScroll(func(unit mi.ScrollUnit, delta mi.Point, _ mi.KeyModifierFlags) {
-		heard.SetText(fmt.Sprintf("Scrolled %.0f, %.0f (%v)", delta.X, delta.Y, unit))
+	view.OnRawMotion(func(d mi.Point) { // Before the system's acceleration, where there is any.
+		w.with(func() {
+			if w.raw = true; w.captured {
+				w.look(d)
+			}
+		})
 	})
-	view.OnKey(func(code mi.KeyCode, _ int, pressed, repeat bool, _ mi.KeyModifierFlags, _ string, _ int) {
-		if pressed && !repeat {
-			heard.SetText(fmt.Sprintf("Pressed %v", code))
+	view.OnButton(func(b mi.MouseButton, _ int, pressed bool, at mi.Point, _ mi.KeyModifierFlags) {
+		missed := false
+		w.with(func() {
+			if !pressed {
+				w.grab = nil
+			} else if !w.captured && b == mi.MouseButtonPrimary {
+				missed = !w.press(at)
+			}
+		})
+		if missed {
+			capture(true)
 		}
 	})
+	held := map[mi.KeyCode]bool{} // For Control+Option, whether captured or not.
+	view.OnKey(func(code mi.KeyCode, _ int, pressed, _ bool, _ mi.KeyModifierFlags, _ string, _ int) {
+		held[code] = pressed
+		captured := false
+		w.with(func() { w.held[code], captured = pressed, w.captured })
+		if captured && (held[mi.KeyCodeControlLeft] || held[mi.KeyCodeControlRight]) && (held[mi.KeyCodeAltLeft] || held[mi.KeyCodeAltRight]) {
+			capture(false)
+		}
+		status.SetText(fmt.Sprintf("%v %s", code, onOff(pressed, "down", "up")))
+	})
+	view.OnScroll(func(_ mi.ScrollUnit, d mi.Point, _ mi.KeyModifierFlags) {
+		status.SetText(fmt.Sprintf("Scrolled %+.0f, %+.0f", d.X, d.Y))
+	})
+	view.OnPointerLockEnded(func() { capture(false) }) // The platform's own way out.
 
-	speed := slider("Speed", 0, 4, 0, 1)
-	speed.SetWidth(mi.Points(160))
-	speed.OnNumberChanged(func(v float64) { s.with(func(s *scene) { s.speed = v }) })
-	cursor := selectOf("Cursor", []string{"Arrow", "Cross", "Hidden"}, 0, func(i int) {
+	speed := slider("Flying speed", 1, 20, 0, w.speed)
+	speed.SetWidth(mi.Points(140))
+	speed.OnNumberChanged(func(v float64) { w.with(func() { w.speed = v }) })
+	cursor := selectOf("Cursor", []string{"Arrow", "None", "Cross"}, 0, func(i int) {
 		switch i {
 		case 0:
 			view.SetCursor(mi.CursorDefault)
 		case 1:
-			view.SetCursorImage(crossCursor())
-		default:
 			view.SetCursor(mi.CursorHidden)
+		default:
+			view.SetCursorImage(crossCursor())
 		}
 	})
 	full := checkbox("Full screen", window.FullScreen())
 	full.OnToggled(window.SetFullScreen)
-	root := grown(mi.NewColumn(view, mi.Lay(row(mi.SpacingMd, status, heard, mi.NewText("Speed"), speed, cursor, full),
+	root := grown(mi.NewColumn(view, mi.Lay(row(mi.SpacingMd, status, hint, speed, cursor, full),
 		mi.Layout{Padding: mi.SpacingMd})))
 	root.OnDestroyed(window.OnFullScreenChanged(full.SetChecked))
 	return root

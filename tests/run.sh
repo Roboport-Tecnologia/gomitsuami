@@ -16,9 +16,10 @@ if [ "${CHECKS:-1}" != 0 ]; then
     go run ./internal/gen -check
     unformatted="$(gofmt -l .)"
     [ -z "$unformatted" ] || { echo "gofmt: $unformatted" >&2; exit 1; }
-    go vet ./...
+    go vet ./... ./examples/showcase
 fi
 . tests/display.sh
-[ $# -gt 0 ] || set -- ./...
+# The showcase is a module of its own, which ./... leaves out.
+[ $# -gt 0 ] || set -- ./... ./examples/showcase
 # One package at a time: each is an app on the one display.
 go test -count=1 -p 1 -timeout 60s "$@"

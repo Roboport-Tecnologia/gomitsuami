@@ -167,7 +167,7 @@ process's main thread: `Run` has it by the `init` that locks it, and in tests
 until a few milliseconds after it's ready, which the test waits for. On Win32 one
 that was a window's whole content never heard its size, a bug of mitsuami's that
 the test found (fixed in c-api `ce61b083`). The test only acquires a surface.
-The showcase renders on one, on Wayland.
+The showcase renders on one (§5.2).
 
 On both, with libmitsuami built and `MITSUAMI_LIBRARY` its path, and
 `MIMI_EXTENSION_PATH` the folder of its extras plug-in:
@@ -190,8 +190,19 @@ through cgo, with nothing linked.
 It changed the library: `Layout` and `Lay`, when menus are read, `Destroyed` as
 soon as a node is gone, and menu bars' ids, which a window's shared with the app's.
 
-The GPU page renders on Wayland only, by EGL and OpenGL ES 2 loaded as it runs, so
-the module still depends on nothing. Elsewhere it shows the input it hears.
+The GPU page is Rust's (`examples/gpu-surface`), its shader as it is, drawn with wgpu on
+every platform from a goroutine of its own. mitsuami names no renderer: what's bound is
+the surface and its handles, which wgpu takes as they are, AppKit's view with the
+`CAMetalLayer` it has. On Windows it asks for Direct3D 12, as Rust's does.
+
+The showcase is a module of its own for that, as Rust's is a crate of its own: the
+library depends on nothing. wgpu is `oliverbestmann/webgpu`, wgpu-native linked in, so
+nothing is shipped beside it. `cogentcore/webgpu`, which it's a fork of, drops the status
+of a hidden surface's frame, and the frame is null then.
+
+The rendering has run on Wayland, on GTK and Kirigami (2026-12-27). It hasn't run on
+macOS or Windows: it's vetted for macOS, and links for Windows with MinGW. The runs
+below are of the page before it.
 
 It passes on macOS, with the library's tests: run on 2026-12-26 by
 mitsuami-mac-agent, `611c689` with libmitsuami `355f029`. `TestGPUSurfaceRenders`
@@ -259,6 +270,6 @@ hears clicks, and which menu each `BUILDS_*` property builds (`target=`).
 
 - Embedded mode (`mimiPumpEvents`), for a host with a loop of its own. The raw
   layer has it.
-- Rendering on a GPU surface on macOS and Windows.
+- The showcase's GPU page on macOS and Windows.
 - `mitsuami-bundle` downloading a release by a checksum kept here, once libmitsuami
   publishes them.
