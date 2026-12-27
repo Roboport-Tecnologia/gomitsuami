@@ -24,9 +24,8 @@ func groupPage(*mi.Window) mi.Node {
 		windows: tweak{"WinUI: CornerRadius squares the card's corners.", winUI("CornerRadius", "0")},
 	}
 	groups := []*mi.Group{
-		mi.Lay(mi.NewGroup("CD drive", row(mi.SpacingMd,
+		mi.NewGroup("CD drive", row(mi.SpacingMd,
 			grown(mi.NewColumn(heading("Total Annihilation (1997)"), colored("ISO image", secondary))), mi.NewButton("Eject"))),
-			mi.Layout{Padding: mi.SpacingSm}), // On top of the platform's own margins.
 		mi.Lay(mi.NewGroup("Machine", row(mi.SpacingMd, grown(mi.NewText("Memory (MB)")), number("Memory", 16, 512, 16, 64)),
 			checkbox("Start with sound", false), checkbox("Pause in the background", false)), mi.Layout{Gap: mi.SpacingSm}),
 		tweaked(mi.NewGroup("A platform option", mi.NewText(option.here().about)), option),
