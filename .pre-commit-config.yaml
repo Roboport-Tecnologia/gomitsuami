@@ -1,0 +1,11 @@
+# What tests/run.sh checks of the code itself, before each commit: `pre-commit install`.
+# scripts/lint.sh pins the tools.
+repos:
+  - repo: local
+    hooks:
+      - id: lint
+        name: formatted, linted, and generated files fresh (scripts/lint.sh)
+        entry: scripts/lint.sh
+        language: system
+        pass_filenames: false
+        files: \.(go|md|c|h|sh|xml|yml|yaml|mod|sum|work)$

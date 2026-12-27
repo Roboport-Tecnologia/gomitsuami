@@ -1,0 +1,85 @@
+# The linters and formatters for the Go here. scripts/lint.sh runs them, at the
+# version it pins. Generated files are left out: they're the generator's to get right.
+version: "2"
+
+formatters:
+  enable:
+    - gofumpt # gofmt, and stricter.
+    - gci # The imports' order: the standard library's, others', and this project's.
+  settings:
+    gci:
+      sections:
+        - standard
+        - default
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - errorlint # Errors compared so that a wrapped one matches.
+    - gocritic
+    - godot
+    - govet
+    - ineffassign
+    - misspell
+    - modernize
+    - nilerr
+    - nolintlint
+    - predeclared # No name that hides one of Go's own.
+    - revive
+    - staticcheck
+    - unconvert
+    - unparam
+    - unused
+    - wastedassign
+  settings:
+    errcheck:
+      exclude-functions:
+        # Closing what was only read, and tidying up: nothing to do if it fails.
+        - (*os.File).Close
+        - (*os.Root).Close
+        - (io/fs.File).Close
+        - os.Remove
+        - os.RemoveAll
+        - fmt.Fprintln
+    gocritic:
+      disabled-checks:
+        - dupSubExpr # cgo's own checks of a pointer look so.
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    revive:
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: dot-imports
+        - name: error-naming
+        - name: error-return
+        - name: errorf
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: range
+        - name: receiver-naming
+        - name: superfluous-else
+        - name: time-naming
+        - name: unreachable-code
+        - name: unused-parameter
+    staticcheck:
+      checks:
+        - all
+        # An embedded type is named where it says whose method it is.
+        - -QF1008
+        # Docs may start as reads best ("What a row builds"), as the C API's do.
+        - -ST1000
+        - -ST1020
+        - -ST1021
+        - -ST1022
+  exclusions:
+    generated: strict
+    rules:
+      - linters: [godot]
+        source: '^// [})]' # C before import "C", not a sentence.
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

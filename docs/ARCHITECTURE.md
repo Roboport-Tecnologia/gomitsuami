@@ -137,6 +137,17 @@ Run on 2026-12-26 on Linux, with libmitsuami `355f029`: everything on GTK
 (Broadway) and Kirigami (offscreen); on GTK also with `-race`, and with `GOGC=1`
 and `GOEXPERIMENT=cgocheck2`; the GPU surface test on a headless sway, on both.
 
+**The code itself** is checked by `scripts/lint.sh`, before the tests and each commit:
+
+- gofumpt and golangci-lint (`.golangci.yml`), clang-format in Google's style as
+  mitsuami's C is, shfmt and ShellCheck. The module depends on nothing, so they aren't
+  its tools in `go.mod`: each is run at a version the script pins.
+- gofumpt leaves the code in documents alone, so `internal/docfmt` gives it that: the Go
+  and shell in Markdown, and the Go in doc comments. A whole program in a document must
+  build.
+- What's left out of the linters is what's wrong here by nature: gosec minds each
+  `unsafe`, and exhaustive each switch on an event's type.
+
 ### 5.1 Windows and macOS
 
 **Windows** works. Run on 2026-12-26 by mitsuami-windows-agent: `39f9119` with

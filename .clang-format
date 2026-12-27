@@ -1,0 +1,3 @@
+# Google's style, for the C written by hand, as mitsuami has it.
+BasedOnStyle: Google
+ColumnLimit: 120

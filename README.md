@@ -149,12 +149,16 @@ Then, here:
 
 ```sh
 export MITSUAMI_LIBRARY=/path/to/libmitsuami/target/release/libmitsuami.so
-tests/run.sh                                     # the checks, and the tests on GTK
-CHECKS=0 MITSUAMI_BACKEND=kirigami tests/run.sh  # the tests on Kirigami
-tests/run-wayland.sh                             # GPU surfaces, on a headless sway
+tests/run.sh                                    # the checks, and the tests on GTK
+CHECKS=0 MITSUAMI_BACKEND=kirigami tests/run.sh # the tests on Kirigami
+tests/run-wayland.sh                            # GPU surfaces, on a headless sway
 ```
 
-They open nothing on the desktop. To take a newer registry, from a libmitsuami
+They open nothing on the desktop. The checks are `scripts/lint.sh`, which formats and
+lints the Go, C and shell here, and the code in these documents and in doc comments.
+`scripts/lint.sh -fix` writes what it can. It needs Go and [uv](https://docs.astral.sh/uv/)
+installed, and runs each tool at a version it pins. `pre-commit install` has it run before
+each commit. To take a newer registry, from a libmitsuami
 build or install:
 
 ```sh

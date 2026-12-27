@@ -33,6 +33,8 @@ proposal. Don't guess and don't patch around it. List it in
   app (`internal/generator/extension.go`). `internal/meter` is one, for the tests, and
   `extend.go` what a control on it needs.
 - `cmd/mitsuami-bundle`: puts libmitsuami in the folder an app ships in.
+- `scripts/lint.sh`: the formatters and linters, pinned there; `-fix` writes what it can.
+  `internal/docfmt` is for the code in Markdown and doc comments.
 
 ## Rules
 

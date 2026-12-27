@@ -1,6 +1,6 @@
 #!/bin/sh
-# The bindings' tests: the generated files are fresh, the code is formatted
-# and vetted, and the tests pass, on a private display.
+# The bindings' tests: the generated files are fresh, everything is formatted and
+# linted (scripts/lint.sh), and the tests pass, on a private display.
 #
 #   MITSUAMI_LIBRARY=/path/to/libmitsuami.so tests/run.sh [go test's arguments]
 #
@@ -13,10 +13,7 @@
 set -e
 cd "$(dirname "$0")/.."
 if [ "${CHECKS:-1}" != 0 ]; then
-    go run ./internal/gen -check
-    unformatted="$(gofmt -l .)"
-    [ -z "$unformatted" ] || { echo "gofmt: $unformatted" >&2; exit 1; }
-    go vet ./... ./examples/showcase
+    scripts/lint.sh
 fi
 . tests/display.sh
 # The showcase is a module of its own, which ./... leaves out.
