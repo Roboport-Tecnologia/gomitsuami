@@ -27,7 +27,7 @@ proposal. Don't guess and don't patch around it. List it in
 - `mimi/`: the raw layer. `mimi.go`, `loader.*` and `arena.go` are by hand.
 - The root: package mitsuami. `*.gen.go` are generated; the rest is by hand.
 - `mitsuamitest/`: for apps' tests, and this module's.
-- `cmd/mitsuami-bundle`: puts libmitsuami in the folder an app ships in, on Linux.
+- `cmd/mitsuami-bundle`: puts libmitsuami in the folder an app ships in.
 
 ## Rules
 

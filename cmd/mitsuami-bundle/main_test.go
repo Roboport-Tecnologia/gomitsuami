@@ -3,6 +3,7 @@ package main
 import (
 	"archive/tar"
 	"compress/gzip"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -24,12 +25,14 @@ func TestMain(m *testing.M) {
 		os.Exit(m.Run())
 	}
 	if err := mi.Run(mi.App{Extensions: []string{ex.Name}}, func() {
-		ex.NewTextArea("Notes", "").Destroy()
+		ex.NewTextArea("Notes", "").Destroy() // From the plug-in.
 		fmt.Println("on", mi.RunningToolkit())
-		maps, _ := os.ReadFile("/proc/self/maps")
-		for line := range strings.Lines(string(maps)) {
-			if i := strings.Index(line, "/"); i >= 0 && strings.Contains(line, "libmitsuami") {
-				fmt.Println("loaded", strings.TrimSpace(line[i:]))
+		fmt.Println("loaded", mimi.LibraryPath())
+		if maps, err := os.ReadFile("/proc/self/maps"); err == nil { // Linux says which files.
+			for line := range strings.Lines(string(maps)) {
+				if i := strings.Index(line, "/"); i >= 0 && strings.Contains(line, "libmitsuami") {
+					fmt.Println("loaded", strings.TrimSpace(line[i:]))
+				}
 			}
 		}
 		mi.Exit()
@@ -218,7 +221,7 @@ func TestRefuses(t *testing.T) {
 		files map[string]string
 		want  string
 	}{
-		"no library":        {without(release(), "libmitsuami.so"), "no lib/libmitsuami.so.1"},
+		"no library":        {without(release(), "libmitsuami.so"), "there's no lib/libmitsuami.so.1"},
 		"no notices":        {without(release(), "THIRD-PARTY"), "THIRD-PARTY-NOTICES.txt"},
 		"no extras":         {without(release(), "extras"), "libmitsuami_extras.so"},
 		"a file outside":    {map[string]string{"../../escaped": "x"}, "escapes"},
@@ -251,33 +254,97 @@ func TestRefuses(t *testing.T) {
 	})
 }
 
-// An app shipped with a real release loads the library and extras from its own
-// folder, wherever that is. MITSUAMI_RELEASE is the release.
+// Each platform's install, and its app. Windows' has no links, so this runs there.
+func TestPlatforms(t *testing.T) {
+	install := func(library, extras string) map[string]string {
+		return map[string]string{
+			library: "library", extras: "extras", "include/mitsuami/mitsuami.h": "header",
+			"share/licenses/mitsuami/LICENSE-MIT": "mit", "share/licenses/mitsuami/LICENSE-APACHE": "apache",
+			"share/licenses/mitsuami/THIRD-PARTY-NOTICES.txt": "notices",
+		}
+	}
+	app := func(library, extras, licenses string) map[string]string {
+		return map[string]string{
+			library: "library", extras: "extras", licenses + "/LICENSE-MIT": "mit",
+			licenses + "/LICENSE-APACHE": "apache", licenses + "/THIRD-PARTY-NOTICES.txt": "notices",
+		}
+	}
+	linux := install("lib/libmitsuami.so.1", "lib/mitsuami/extensions/libmitsuami_extras.so")
+	macos := install("lib/libmitsuami.1.dylib", "lib/mitsuami/extensions/libmitsuami_extras.dylib")
+	windows := install("bin/mitsuami.dll", "bin/mitsuami/extensions/mitsuami_extras.dll")
+	both := install("lib/libmitsuami.so.1", "lib/mitsuami/extensions/libmitsuami_extras.so")
+	both["bin/mitsuami.dll"] = "library"
+	for name, c := range map[string]struct {
+		from map[string]string
+		to   string
+		want map[string]string
+		err  string
+	}{
+		"Linux": {linux, "app", app("lib/libmitsuami.so.1", "lib/mitsuami/extensions/libmitsuami_extras.so", "share/licenses/mitsuami"), ""},
+		"macOS": {macos, "app", app("lib/libmitsuami.1.dylib", "lib/mitsuami/extensions/libmitsuami_extras.dylib", "share/licenses/mitsuami"), ""},
+		"a macOS bundle": {macos, "My App.app", app("Contents/Frameworks/libmitsuami.1.dylib",
+			"Contents/Frameworks/mitsuami/extensions/libmitsuami_extras.dylib", "Contents/Resources/licenses/mitsuami"), ""},
+		"Windows":                   {windows, "app", app("mitsuami.dll", "mitsuami/extensions/mitsuami_extras.dll", "licenses/mitsuami"), ""},
+		"Linux in a macOS bundle":   {linux, "My.app", map[string]string{}, "the library is for Linux"},
+		"libraries for two of them": {both, "app", map[string]string{}, "one for Windows"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			from, to := t.TempDir(), filepath.Join(t.TempDir(), c.to)
+			for file, text := range c.from {
+				file = filepath.Join(from, filepath.FromSlash(file))
+				if err := errors.Join(os.MkdirAll(filepath.Dir(file), 0o755), os.WriteFile(file, []byte(text), 0o644)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := bundle(from, to, true); c.err == "" && err != nil || c.err != "" && (err == nil || !strings.Contains(err.Error(), c.err)) {
+				t.Errorf("it says %v, not %q", err, c.err)
+			}
+			same(t, contents(t, to), c.want)
+			if c.err != "" {
+				return
+			}
+			if _, err := bundle(from, to, false); err != nil {
+				t.Fatal(err)
+			}
+			same(t, contents(t, to), without(c.want, "extras"))
+		})
+	}
+}
+
+// An app shipped with a real libmitsuami loads it and extras from its own folder,
+// wherever that is. MITSUAMI_RELEASE is a release, or an install's prefix, for this
+// platform. On macOS the app is a signed bundle.
 func TestShipped(t *testing.T) {
 	from := os.Getenv("MITSUAMI_RELEASE")
-	if from == "" || runtime.GOOS != "linux" {
-		t.Skip("MITSUAMI_RELEASE isn't set to a libmitsuami release for Linux")
+	if from == "" {
+		t.Skip("MITSUAMI_RELEASE isn't set to a libmitsuami release or install")
 	}
-	made := filepath.Join(t.TempDir(), "made")
-	if _, err := bundle(from, made, true); err != nil {
+	made, moved := filepath.Join(t.TempDir(), "made"), filepath.Join(t.TempDir(), "moved")
+	program := "bin/app"
+	switch runtime.GOOS {
+	case "darwin":
+		made, moved, program = made+".app", moved+".app", "Contents/MacOS/app"
+	case "windows":
+		program = "app.exe"
+	}
+	files, err := bundle(from, made, true)
+	if err != nil {
 		t.Fatal(err)
 	}
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := copyFile(os.DirFS(filepath.Dir(self)), filepath.Base(self), filepath.Join(made, "bin/app"), 0o755); err != nil {
+	if err := copyFile(os.DirFS(filepath.Dir(self)), filepath.Base(self), filepath.Join(made, program), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	installed, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
+	if runtime.GOOS == "darwin" {
+		sign(t, made, files)
+	}
+	if err := os.Rename(made, moved); err != nil {
 		t.Fatal(err)
 	}
-	installed = filepath.Join(installed, "moved")
-	if err := os.Rename(made, installed); err != nil {
-		t.Fatal(err)
-	}
-	app := exec.Command(filepath.Join(installed, "bin/app"))
+	app := exec.Command(filepath.Join(moved, program))
 	app.Dir = t.TempDir()
 	app.Env = slices.DeleteFunc(os.Environ(), func(v string) bool {
 		return strings.HasPrefix(v, "MITSUAMI_LIBRARY=") || strings.HasPrefix(v, "MIMI_EXTENSION_PATH=")
@@ -287,15 +354,59 @@ func TestShipped(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
-	for _, file := range []string{fmt.Sprintf("lib/libmitsuami.so.%d", mimi.CurrentAPIVersion.Major()), "lib/" + extras} {
-		if !strings.Contains(string(out), "loaded "+filepath.Join(installed, file)+"\n") {
-			t.Errorf("it didn't load its own %s:\n%s", file, out)
-		}
-	}
 	t.Logf("%s", out)
+	var loaded []string
 	for line := range strings.Lines(string(out)) {
-		if file, ok := strings.CutPrefix(line, "loaded "); ok && !strings.HasPrefix(file, installed) {
-			t.Errorf("it loaded %s", file)
+		if file, ok := strings.CutPrefix(strings.TrimSpace(line), "loaded "); ok {
+			loaded = append(loaded, file)
 		}
 	}
+	shipped := func(file string) bool { // Compared as files: a temporary folder may have two names.
+		info, err := os.Stat(file)
+		return err == nil && slices.ContainsFunc(files, func(ours string) bool {
+			its, err := os.Stat(filepath.Join(moved, strings.TrimPrefix(ours, made)))
+			return err == nil && os.SameFile(info, its)
+		})
+	}
+	if len(loaded) == 0 {
+		t.Error("it doesn't say what it loaded")
+	}
+	for _, file := range loaded {
+		if !shipped(file) {
+			t.Errorf("it loaded %s, which isn't its own", file)
+		}
+	}
+	if runtime.GOOS == "linux" && !slices.ContainsFunc(loaded, func(file string) bool { return strings.Contains(file, "extras") }) {
+		t.Error("it loaded no extras")
+	}
+}
+
+// sign signs a bundle for this Mac alone, as an app's author would with their own
+// identity: what's inside first. codesign refuses a bundle laid out wrong.
+func sign(t *testing.T, app string, files []string) {
+	t.Helper()
+	const info = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>app</string>
+<key>CFBundleIdentifier</key><string>com.example.mitsuami-bundle</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+</dict></plist>
+`
+	if err := os.WriteFile(filepath.Join(app, "Contents/Info.plist"), []byte(info), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	run := func(args ...string) {
+		t.Helper()
+		if out, err := exec.Command("codesign", args...).CombinedOutput(); err != nil {
+			t.Fatalf("codesign %v: %v: %s", args, err, out)
+		}
+	}
+	for _, file := range files {
+		if strings.HasSuffix(file, ".dylib") {
+			run("--force", "--sign", "-", file)
+		}
+	}
+	run("--force", "--sign", "-", app)
+	run("--verify", "--deep", "--strict", app)
 }

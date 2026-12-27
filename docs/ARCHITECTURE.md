@@ -168,11 +168,11 @@ The GPU page renders on Wayland only, by EGL and OpenGL ES 2 loaded as it runs, 
 the module still depends on nothing. Elsewhere it shows the input it hears.
 
 It passes on macOS, with the library's tests: run on 2026-12-26 by
-mitsuami-mac-agent, `5598606` with libmitsuami `7ec8914`. `TestGPUSurfaceRenders`
+mitsuami-mac-agent, `611c689` with libmitsuami `355f029`. `TestGPUSurfaceRenders`
 is skipped there, and nobody has looked at what AppKit's options do.
 
-On Windows, run on 2026-12-26 by mitsuami-windows-agent, `5598606` with the library's
-tests, on libmitsuami `7ec8914`:
+On Windows, run on 2026-12-26 by mitsuami-windows-agent, `611c689` with the library's
+tests, on libmitsuami `355f029`:
 
 | Toolkit | Passed | Failed | Skipped |
 |---|---|---|---|
@@ -181,7 +181,7 @@ tests, on libmitsuami `7ec8914`:
 
 What fails on Win32 are §5.1's gaps: `TestTreeView`, `TestPanics/native_view` and
 `TestFlows`' tree. The one skipped is `TestGPUSurfaceRenders`. The showcase found two
-bugs of mitsuami's on WinUI, fixed in that libmitsuami: closing a window with a dialog
+bugs of mitsuami's on WinUI, fixed since libmitsuami `7ec8914`: closing a window with a dialog
 open on it crashed (c-api `73f79723`), and a number input's `SpinButtonPlacementMode`
 was refused (`f712e4d2`).
 
@@ -198,10 +198,17 @@ everyone would download every platform's library. It reads `.tar.xz` by the `xz`
 no dependencies. An archive can't write outside its folder nor have a file from
 outside it shipped.
 
-`TestShipped` ships its own program with a real release, moves the folder and runs it:
-the library and extras must come from there. It needs `MITSUAMI_RELEASE`, the release's
-file. It passed on 2026-12-26 on GTK and Kirigami, with one made from libmitsuami
-`355f029`.
+One command does every platform, as an install differs only in names and folders. It
+goes by the library it finds, so a Linux app can be bundled on a Mac. In a macOS bundle
+the plug-in is under `Contents/Frameworks` too, as the library looks for it beside
+itself, and the licences are in `Contents/Resources`, where signing wants data.
+
+`TestShipped` ships its own program with a real libmitsuami, moves the folder and runs
+it: the library and extras must come from there. On macOS it's a bundle signed ad hoc,
+which `codesign` checks. It needs `MITSUAMI_RELEASE`, a release or an install's folder.
+It passed on 2026-12-26 on GTK and Kirigami, with a release made from libmitsuami
+`355f029`. It hasn't run on macOS or Windows: `TestPlatforms` checks their layouts with
+files that stand for the real ones.
 
 ## 6. What the C API or the registry lacks
 
@@ -224,6 +231,7 @@ hears clicks, and which menu each `BUILDS_*` property builds (`target=`).
 - Embedded mode (`mimiPumpEvents`), for a host with a loop of its own. The raw
   layer has it.
 - Rendering on a GPU surface on macOS and Windows.
-- `mitsuami-bundle` for macOS and Windows, and downloading the release by a checksum
-  kept here, once libmitsuami publishes them.
+- `TestShipped` on macOS and Windows.
+- `mitsuami-bundle` downloading a release by a checksum kept here, once libmitsuami
+  publishes them.
 - An app's own extension: the generator reads only `registry/`.
