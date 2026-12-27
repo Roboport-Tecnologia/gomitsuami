@@ -168,7 +168,7 @@ The GPU page renders on Wayland only, by EGL and OpenGL ES 2 loaded as it runs, 
 the module still depends on nothing. Elsewhere it shows the input it hears.
 
 It passes on macOS, with the library's tests: run on 2026-12-26 by
-mitsuami-mac-agent, `8251f7e` with libmitsuami `25fd1ac`. `TestGPUSurfaceRenders`
+mitsuami-mac-agent, `5598606` with libmitsuami `7ec8914`. `TestGPUSurfaceRenders`
 is skipped there, and nobody has looked at what AppKit's options do.
 
 On Windows, run on 2026-12-26 by mitsuami-windows-agent, `5598606` with the library's
@@ -186,8 +186,9 @@ open on it crashed (c-api `73f79723`), and a number input's `SpinButtonPlacement
 was refused (`f712e4d2`).
 
 A platform option that's refused fails its page's test. That says nothing of a
-name Qt's objects haven't, which Qt takes as a new property. Win32 has no options:
-Windows' are WinUI's.
+name Qt's objects haven't, which Qt takes as a new property, nor of AppKit's: one its
+object doesn't respond to is skipped in silence (`native_darwin.go`). Win32 has no
+options: Windows' are WinUI's.
 
 ### 5.3 Shipping
 
@@ -204,9 +205,8 @@ file. It passed on 2026-12-26 on GTK and Kirigami, with one made from libmitsuam
 
 ## 6. What the C API or the registry lacks
 
-On WinUI, `mimiPressKeyROP` refuses a menu bar's shortcut as unsupported, so a test
-can't press one there. It's being fixed in mitsuami. AppKit may do the same: nobody
-has tried. No test here needs it.
+On WinUI and AppKit, `mimiPressKeyROP` refuses a menu bar's shortcut, so a test can't
+press one there. Both are being fixed in mitsuami. No test here needs it.
 
 The showcase found that `mimiGetVisibleRect` wasn't empty for a node on a tab not
 chosen, a bug of the core's, and that `mimiGetNodeFrame` said its frame is from the
