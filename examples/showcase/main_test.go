@@ -22,7 +22,9 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	for _, name := range []string{"XDG_CACHE_HOME", "TMPDIR", "TMP", "TEMP"} {
-		os.Setenv(name, cache)
+		if err := os.Setenv(name, cache); err != nil {
+			panic(err)
+		}
 	}
 	mt.Main(m)
 }

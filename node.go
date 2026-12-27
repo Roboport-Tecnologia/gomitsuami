@@ -1,6 +1,7 @@
 package mitsuami
 
 import (
+	"slices"
 	"unsafe"
 
 	"github.com/Roboport-Tecnologia/gomitsuami/mimi"
@@ -117,7 +118,7 @@ func (n *NodeBase) on(event mimi.StructureType, enabler mimi.BoolProperty, f any
 	}
 	// A new list each time, so an event goes to those there as it came.
 	old := n.handlers[event]
-	n.handlers[event] = append(old[:len(old):len(old)], h)
+	n.handlers[event] = append(slices.Clip(old), h)
 	return func() {
 		before := len(n.handlers[event])
 		if before == 0 {
@@ -427,6 +428,7 @@ func (n *NodeBase) getIndex(p mimi.IndexProperty) (int, bool) {
 	return int(index), set.Bool()
 }
 
+//nolint:unparam // The registry has one such property so far: the generator names it.
 func (n *NodeBase) setIndex(p mimi.IndexProperty, index int) {
 	if old, set := n.getIndex(p); !set || old != index {
 		check(mimi.SetIndexProperty(n.handle, p, int32(index)), "mimiSetIndexProperty")

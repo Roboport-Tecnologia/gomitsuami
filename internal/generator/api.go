@@ -2,6 +2,7 @@ package generator
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -115,7 +116,7 @@ func upperSnake(camel string) string {
 // goName is a name from the registry's words: TEST_ID is TestID.
 func goName(upper string) string {
 	var b strings.Builder
-	for _, word := range strings.Split(upper, "_") {
+	for word := range strings.SplitSeq(upper, "_") {
 		switch word {
 		case "ID", "URL", "GPU":
 			b.WriteString(word)
@@ -277,7 +278,7 @@ func (a *api) read() {
 				fail("%s: text in the platform's encoding isn't bound yet", v.Name)
 			}
 			p.defaults[""] = value
-			for _, pair := range strings.Fields(v.Attrs["defaults"]) {
+			for pair := range strings.FieldsSeq(v.Attrs["defaults"]) {
 				k, d, _ := strings.Cut(pair, "=")
 				p.defaults[k] = d
 			}
@@ -318,9 +319,7 @@ func (a *api) read() {
 			}
 		}
 	}
-	for c, t := range valueTypes {
-		a.names[c] = t
-	}
+	maps.Copy(a.names, valueTypes)
 	for _, t := range []string{"Length", "Edges", "Track", "GridPlacement", "Shortcut"} {
 		a.names["Mimi"+t] = t
 	}
@@ -334,9 +333,7 @@ func (a *api) read() {
 		a.heard[whole] = a.eventName(e)
 		a.heard[strings.TrimPrefix(whole, "MIMI_TYPE_EVENT_DATA_")] = a.eventName(e)
 	}
-	for c, name := range featureDocs {
-		a.names[c] = name
-	}
+	maps.Copy(a.names, featureDocs)
 }
 
 // fields is an event's members after the header it starts as.
@@ -554,8 +551,8 @@ func (a *api) writeNodes() string {
 		if comment == "" {
 			comment = "A " + strings.ToLower(strings.ReplaceAll(k.bare, "_", " ")) + "."
 		}
-		if strings.HasSuffix(k.goType, "Base") {
-			comment = strings.TrimSuffix(k.goType, "Base") + "'s part that doesn't depend on its items' type. " + comment
+		if before, ok := strings.CutSuffix(k.goType, "Base"); ok {
+			comment = before + "'s part that doesn't depend on its items' type. " + comment
 		}
 		o.doc("", k.goType+": "+comment)
 		o.p("type %s struct{ NodeBase }\n", k.goType)
@@ -677,8 +674,8 @@ func (a *api) writeMembers(o *writer, k *kind, taken map[string]string) map[stri
 		if p.path {
 			setter = "Path"
 		}
-		switch {
-		case p.family == "ENUM":
+		switch p.family {
+		case "ENUM":
 			o.p("%sSet%s(value %s) { setEnum(n.Base(), %s, value) }\n", receiver, name, p.setType, constant)
 		default:
 			o.p("%sSet%s(value %s) { n.set%s(%s, value) }\n", receiver, name, p.setType, setter, constant)
@@ -768,7 +765,7 @@ func (a *api) writeLayout(o *writer, names map[string]string) {
 			}
 			names[n] = "MimiLayoutInfo." + m.Name
 		}
-		t, set, read, write := "", "", "", ""
+		var t, set, read, write string
 		switch m.Type {
 		case "MimiLength":
 			t, set, read, write = "Length", "Lengther", "lengthFrom(i.%s)", "value.Length().c()"
@@ -838,7 +835,8 @@ func (a *api) writeLayoutStruct(o *writer) {
 	var body strings.Builder
 	for _, m := range members {
 		name := exported(m.Name)
-		t, given, value := "", "l."+name+" != 0", "l."+name
+		var t, value string
+		given := "l." + name + " != 0"
 		switch m.Type {
 		case "MimiLength":
 			t, given, value = "Lengther", "l."+name+" != nil", "l."+name+".Length().c()"

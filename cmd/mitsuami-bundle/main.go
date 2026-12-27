@@ -276,7 +276,7 @@ func untar(plain io.Reader, folder string) error {
 	files := tar.NewReader(plain)
 	for {
 		header, err := files.Next()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			_, err = io.Copy(io.Discard, plain) // To its end, where xz checks it.
 			return err
 		}

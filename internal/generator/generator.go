@@ -101,9 +101,9 @@ func (w *writer) doc(indent, text string) {
 
 func wrap(text string, width int) []string {
 	var out []string
-	for _, paragraph := range strings.Split(strings.TrimSpace(text), "\n") {
+	for paragraph := range strings.SplitSeq(strings.TrimSpace(text), "\n") {
 		line := ""
-		for _, word := range strings.Fields(paragraph) {
+		for word := range strings.FieldsSeq(paragraph) {
 			if line != "" && len(line)+1+len(word) > width {
 				out = append(out, line)
 				line = ""

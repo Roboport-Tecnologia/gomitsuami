@@ -24,8 +24,8 @@ func libraryCandidates() []string {
 	}
 	var out []string
 	if program, err := os.Executable(); err == nil {
-		if real, err := filepath.EvalSymlinks(program); err == nil {
-			program = real
+		if target, err := filepath.EvalSymlinks(program); err == nil {
+			program = target
 		}
 		for _, dir := range beside {
 			path := filepath.Join(filepath.Dir(program), dir, name)

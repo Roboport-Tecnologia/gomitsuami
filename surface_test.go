@@ -19,7 +19,7 @@ func TestSurface(t *testing.T) {
 	mt.Run(t, mt.Options{App: mi.App{Extensions: mi.SurfaceExtensions()}}, func() {
 		s := mi.NewGPUSurface()
 		s.SetGrow(1)
-		s.OnReady(func(size mi.SurfaceSize) {
+		s.OnReady(func(mi.SurfaceSize) {
 			var err error
 			if surface, err = s.Acquire(); err != nil {
 				t.Error(err)

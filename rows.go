@@ -207,7 +207,8 @@ func (r *RowItems[T]) build(container mimi.Node, row mimi.RowKey, build func(T) 
 
 // callback keeps a view's build callback while the view lives.
 func (n *NodeBase) callback(self Node, kind mimi.NodeKind, function string, f any,
-	create func(data uintptr, handle *mimi.Node) mimi.Result) {
+	create func(data uintptr, handle *mimi.Node) mimi.Result,
+) {
 	data := mimi.NewUserData(f)
 	var handle mimi.Node
 	result := create(uintptr(data), &handle)
@@ -382,8 +383,10 @@ func NewTableView[T any](options TableOptions[T], items ...T) *TableView[T] {
 	defer c.Free()
 	columns := make([]mimi.TableColumn, len(options.Columns))
 	for i, column := range options.Columns {
-		columns[i] = mimi.TableColumn{Type: mimi.TypeTableColumn, Title: optional(&c, column.Title),
-			Width: float32(column.Width), Flags: mimi.TableColumnFlags(column.Flags)}
+		columns[i] = mimi.TableColumn{
+			Type: mimi.TypeTableColumn, Title: optional(&c, column.Title),
+			Width: float32(column.Width), Flags: mimi.TableColumnFlags(column.Flags),
+		}
 	}
 	n.callback(n, mimi.NodeKindTable, "mimiCreateTable",
 		mimi.BuildCellCallback(func(_, cell mimi.Node, key mimi.RowKey, column uint32) {

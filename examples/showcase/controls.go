@@ -13,8 +13,10 @@ var roles = []struct {
 	name string
 	role mi.ButtonRole
 }{
-	{"Normal", mi.ButtonRoleNormal}, {"Default", mi.ButtonRoleDefault},
-	{"Cancel", mi.ButtonRoleCancel}, {"Destructive", mi.ButtonRoleDestructive},
+	{"Normal", mi.ButtonRoleNormal},
+	{"Default", mi.ButtonRoleDefault},
+	{"Cancel", mi.ButtonRoleCancel},
+	{"Destructive", mi.ButtonRoleDestructive},
 }
 
 func buttonPage(*mi.Window) mi.Node {
@@ -23,8 +25,10 @@ func buttonPage(*mi.Window) mi.Node {
 }
 
 var cornered = platformTweaks{
-	macos: tweak{"AppKit: controlSize large makes a larger button, as macOS uses in sheets and onboarding.",
-		appKit("setControlSize:", 3)},
+	macos: tweak{
+		"AppKit: controlSize large makes a larger button, as macOS uses in sheets and onboarding.",
+		appKit("setControlSize:", 3),
+	},
 	gtk:     tweak{"GTK: the circular style class rounds the button's ends.", gtkCall("gtk_widget_add_css_class", "circular")},
 	kde:     tweak{"Qt Quick: a padding of 16 puts more room around the caption.", qtSet("padding", 16.0)},
 	windows: tweak{"WinUI: a CornerRadius of 16 rounds the button's ends.", winUI("CornerRadius", "16")},
@@ -434,7 +438,7 @@ var sizes = []string{"Small", "Medium", "Large"}
 
 func optionsOf(text string) []string {
 	var out []string
-	for _, o := range strings.Split(text, ",") {
+	for o := range strings.SplitSeq(text, ",") {
 		if o = strings.TrimSpace(o); o != "" {
 			out = append(out, o)
 		}
@@ -593,17 +597,25 @@ func machineMenu() mi.Node {
 	}
 	speeds := mi.Submenu{Title: "Speed"}
 	for _, name := range []string{"Slow", "Normal", "Fast"} {
-		speeds.Items = append(speeds.Items, mi.MenuItem{Title: name, Action: func() { speed = name; refresh() },
-			Update: func(m *mi.MenuItem) { m.Check = mi.Radio(name == speed) }})
+		speeds.Items = append(speeds.Items, mi.MenuItem{
+			Title: name, Action: func() { speed = name; refresh() },
+			Update: func(m *mi.MenuItem) { m.Check = mi.Radio(name == speed) },
+		})
 	}
 	actions := menuButton("Actions",
-		mi.MenuItem{Action: func() { running = !running; log = onOff(running, "Started", "Stopped"); refresh() },
-			Update: func(m *mi.MenuItem) { m.Title = onOff(running, "Stop", "Start") }},
-		mi.MenuItem{Title: "Reset", Action: func() { log = "Reset"; refresh() },
-			Update: func(m *mi.MenuItem) { m.Disabled = !running }},
+		mi.MenuItem{
+			Action: func() { running = !running; log = onOff(running, "Started", "Stopped"); refresh() },
+			Update: func(m *mi.MenuItem) { m.Title = onOff(running, "Stop", "Start") },
+		},
+		mi.MenuItem{
+			Title: "Reset", Action: func() { log = "Reset"; refresh() },
+			Update: func(m *mi.MenuItem) { m.Disabled = !running },
+		},
 		mi.MenuSeparator{}, speeds,
-		mi.MenuItem{Title: "Sound", Action: func() { sound = !sound; refresh() },
-			Update: func(m *mi.MenuItem) { m.Check = mi.Checked(sound) }})
+		mi.MenuItem{
+			Title: "Sound", Action: func() { sound = !sound; refresh() },
+			Update: func(m *mi.MenuItem) { m.Check = mi.Checked(sound) },
+		})
 	refresh()
 	return section("A machine", row(mi.SpacingMd, state, actions), status)
 }
@@ -639,8 +651,10 @@ func splitButtonPage(*mi.Window) mi.Node {
 	disabled.SetEnabled(false)
 	option := platformTweaks{
 		macos: tweak{"AppKit: the unified style, one segment whose menu opens when it's held down.", appKit("setStyle:", 1)},
-		gtk: tweak{"GTK: direction up opens the popover above the button, and turns its arrow.",
-			func(w uintptr) { callC(adwLibrary, "adw_split_button_set_direction", w, 0) }},
+		gtk: tweak{
+			"GTK: direction up opens the popover above the button, and turns its arrow.",
+			func(w uintptr) { callC(adwLibrary, "adw_split_button_set_direction", w, 0) },
+		},
 		kde:     tweak{"Qt Quick: flat draws the buttons without a frame until hovered.", qtSet("flat", true)},
 		windows: tweak{"WinUI: CornerRadius rounds the button into a pill.", winUI("CornerRadius", "16")},
 	}

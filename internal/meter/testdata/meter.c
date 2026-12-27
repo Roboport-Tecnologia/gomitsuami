@@ -12,9 +12,11 @@
 
 #define NUMBER 12001
 #define VALUE(offset) (1000000000 + (NUMBER - 1) * 1000 + (offset))
-#define LEVEL_ERROR ((MimiResult)-VALUE(1))
+#define LEVEL_ERROR ((MimiResult) - VALUE(1))
 
-typedef struct { double min, max; } Range;
+typedef struct {
+  double min, max;
+} Range;
 typedef void (*Callback)(MimiNode, Range, MimiExtent2Df, double, void*);
 typedef struct {
   MimiStructureType type;
@@ -81,12 +83,11 @@ static Meter* find(MimiNode node) {
   return NULL;
 }
 
-static void words(const Meter* m, char out[64]) {
-  snprintf(out, 64, "%s: %g %s", m->label, m->level, m->unit);
-}
+static void words(const Meter* m, char out[64]) { snprintf(out, 64, "%s: %g %s", m->label, m->level, m->unit); }
 
 static MimiResult create(MimiInstance instance, const CreateInfo* info, MimiNode* node) {
-  if (info->type != (MimiStructureType)VALUE(1) || !info->unitCount || count == 64) return MIMI_ERROR_VALIDATION_FAILURE;
+  if (info->type != (MimiStructureType)VALUE(1) || !info->unitCount || count == 64)
+    return MIMI_ERROR_VALIDATION_FAILURE;
   Meter* m = &meters[count];
   memset(m, 0, sizeof *m);
   m->instance = instance;
@@ -97,8 +98,11 @@ static MimiResult create(MimiInstance instance, const CreateInfo* info, MimiNode
   m->level = info->flags & 1 ? info->range.max : info->range.min;
   char text[64];
   words(m, text);
-  MimiNodeCreateInfo text_info = {.type = MIMI_TYPE_NODE_CREATE_INFO, .kind = MIMI_NODE_KIND_TEXT,
-                                  .parent = info->parent, .userData = info->userData, .text = text};
+  MimiNodeCreateInfo text_info = {.type = MIMI_TYPE_NODE_CREATE_INFO,
+                                  .kind = MIMI_NODE_KIND_TEXT,
+                                  .parent = info->parent,
+                                  .userData = info->userData,
+                                  .text = text};
   MimiResult result = api.createNode(instance, &text_info, &m->node);
   if (result < 0) return result;
   count++;
@@ -151,8 +155,11 @@ static void cancelled(MimiRequest request, void* meter) {
 static void answer_reading(void* meter) {
   Meter* m = meter;
   if (!m->reading) return;
-  Read event = {.type = (MimiStructureType)VALUE(200), .request = m->reading, .userData = m->readingData,
-                .outcome = MIMI_REQUEST_OUTCOME_COMPLETED, .level = m->level};
+  Read event = {.type = (MimiStructureType)VALUE(200),
+                .request = m->reading,
+                .userData = m->readingData,
+                .outcome = MIMI_REQUEST_OUTCOME_COMPLETED,
+                .level = m->level};
   m->reading = 0;
   api.answer(event.request, (const MimiEventDataBaseHeader*)&event);
 }
@@ -168,9 +175,13 @@ static MimiResult read_level(MimiNode node, void* userData, MimiRequest* request
   Meter* m = find(node);
   if (!m) return MIMI_ERROR_HANDLE_INVALID;
   if (m->reading) return MIMI_ERROR_CALL_ORDER_INVALID;
-  MimiRequestCreateInfo info = {.type = MIMI_TYPE_REQUEST_CREATE_INFO, .node = node, .userData = userData,
-                                .answerType = (MimiStructureType)VALUE(200), .answerSize = sizeof(Read),
-                                .pfnCancelled = cancelled, .extensionData = m};
+  MimiRequestCreateInfo info = {.type = MIMI_TYPE_REQUEST_CREATE_INFO,
+                                .node = node,
+                                .userData = userData,
+                                .answerType = (MimiStructureType)VALUE(200),
+                                .answerSize = sizeof(Read),
+                                .pfnCancelled = cancelled,
+                                .extensionData = m};
   MimiResult result = api.createRequest(m->instance, &info, &m->reading);
   if (result < 0) return result;
   m->readingData = userData;
@@ -189,7 +200,10 @@ static void ending(MimiInstance instance) {
 }
 
 EXPORT MimiResult mimiExtensionMain(const MimiExtensionLoadInfo* info) {
-  const struct { const char* name; PFN_mimiVoidFunction* slot; } needs[] = {
+  const struct {
+    const char* name;
+    PFN_mimiVoidFunction* slot;
+  } needs[] = {
       {"mimiRegisterExtension", (PFN_mimiVoidFunction*)&api.registerExtension},
       {"mimiCreateNode", (PFN_mimiVoidFunction*)&api.createNode},
       {"mimiSetTextProperty", (PFN_mimiVoidFunction*)&api.setText},
@@ -211,10 +225,13 @@ EXPORT MimiResult mimiExtensionMain(const MimiExtensionLoadInfo* info) {
       {"mimiReadMeterXGO", (PFN_mimiVoidFunction)read_level},
       {"mimiCountMetersXGO", (PFN_mimiVoidFunction)count_meters},
   };
-  MimiExtensionRegistrationInfo registration = {
-      .type = MIMI_TYPE_EXTENSION_REGISTRATION_INFO, .apiVersion = MIMI_CURRENT_API_VERSION,
-      .extensionName = "MIMI_XGO_meter", .extensionVersion = 1, .extensionNumber = NUMBER,
-      .functionCount = sizeof functions / sizeof *functions, .functions = functions,
-      .pfnInstanceEnding = ending};
+  MimiExtensionRegistrationInfo registration = {.type = MIMI_TYPE_EXTENSION_REGISTRATION_INFO,
+                                                .apiVersion = MIMI_CURRENT_API_VERSION,
+                                                .extensionName = "MIMI_XGO_meter",
+                                                .extensionVersion = 1,
+                                                .extensionNumber = NUMBER,
+                                                .functionCount = sizeof functions / sizeof *functions,
+                                                .functions = functions,
+                                                .pfnInstanceEnding = ending};
   return api.registerExtension(&registration);
 }

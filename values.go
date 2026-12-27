@@ -3,6 +3,7 @@ package mitsuami
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/Roboport-Tecnologia/gomitsuami/mimi"
@@ -280,7 +281,7 @@ func (p Pixels) with(f func(*mimi.ImagePixels)) {
 	pix := p.Pix
 	if missing := p.Stride*p.Height - len(pix); missing > 0 {
 		// A sub-image's last row may end early.
-		pix = append(pix[:len(pix):len(pix)], make([]byte, missing)...)
+		pix = append(slices.Clip(pix), make([]byte, missing)...)
 	}
 	var c mimi.Arena
 	defer c.Free()

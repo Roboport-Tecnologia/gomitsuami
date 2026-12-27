@@ -25,14 +25,12 @@ type raw struct {
 	names map[string]string  // C name to Go name, with its package's if it's another's.
 }
 
-var (
-	cName = regexp.MustCompile("`([A-Za-z_][A-Za-z0-9_]*)((?:\\.|::|->)[A-Za-z_0-9.]+)?(\\(\\))?`")
-)
+var cName = regexp.MustCompile("`([A-Za-z_][A-Za-z0-9_]*)((?:\\.|::|->)[A-Za-z_0-9.]+)?(\\(\\))?`")
 
 // pascal turns MENU_BUTTON into MenuButton.
 func pascal(upper string) string {
 	var b strings.Builder
-	for _, word := range strings.Split(upper, "_") {
+	for word := range strings.SplitSeq(upper, "_") {
 		if word == "" {
 			continue
 		}
@@ -42,7 +40,7 @@ func pascal(upper string) string {
 }
 
 // rawValueName turns MIMI_FILE_DRAG_DROP_ROP into FileDragDropROP.
-func rawValueName(r *registry.Registry, v registry.Value) string {
+func rawValueName(v registry.Value) string {
 	name := strings.TrimPrefix(v.Name, "MIMI_")
 	if v.Extension != "" {
 		tag := strings.Split(v.Extension, "_")[1]
@@ -109,11 +107,11 @@ func newRawBeside(r, out *registry.Registry, mimi map[string]string) *raw {
 			claim(e.Name, rawTypeName(e.Name))
 		}
 		for _, v := range e.Values {
-			claim(v.Name, rawValueName(r, v))
+			claim(v.Name, rawValueName(v))
 		}
 	}
 	for _, v := range r.Constants {
-		claim(v.Name, rawValueName(r, v))
+		claim(v.Name, rawValueName(v))
 	}
 	for _, c := range r.Commands {
 		claim(c.Name, exported(strings.TrimPrefix(c.Name, "mimi")))
@@ -164,7 +162,7 @@ func (w *raw) baseType(c string) string {
 
 // goType is a variable's type in package mimi.
 func (w *raw) goType(v registry.Variable) string {
-	t := ""
+	var t string
 	switch {
 	case v.Type == "void" && v.Pointers == 1 && v.Const:
 		t = "unsafe.Pointer" // A struct chained on `next`.

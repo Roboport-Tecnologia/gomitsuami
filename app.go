@@ -5,6 +5,7 @@ import (
 	"os"
 	"runtime"
 	"runtime/debug"
+	"slices"
 	"sync"
 	"time"
 	"unsafe"
@@ -424,7 +425,7 @@ type signal[T any] struct{ handlers []*func(T) }
 
 func (s *signal[T]) add(f func(T)) (remove func()) {
 	h := &f
-	s.handlers = append(s.handlers[:len(s.handlers):len(s.handlers)], h)
+	s.handlers = append(slices.Clip(s.handlers), h)
 	return func() { s.handlers = without(s.handlers, h) }
 }
 

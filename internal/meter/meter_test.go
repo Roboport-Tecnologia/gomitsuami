@@ -45,7 +45,7 @@ func load(t *testing.T) {
 	if library == folder {
 		library = filepath.Join(folder, "libmeter.so")
 	}
-	args := append(command[1:], "-std=gnu11", "-Wall", "-Werror", "-shared", "-I../../mimi/include", "-o", library, "testdata/meter.c")
+	args := slices.Concat(command[1:], []string{"-std=gnu11", "-Wall", "-Werror", "-shared", "-I../../mimi/include", "-o", library, "testdata/meter.c"})
 	if runtime.GOOS != "windows" {
 		args = append(args, "-fPIC")
 	}

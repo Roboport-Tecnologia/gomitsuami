@@ -89,8 +89,10 @@ type grab struct {
 
 func newWorld() *world {
 	spin := mat3{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}.about(vec3{0, 1, 0}, 0.7).about(vec3{1, 0, 0}, 0.5)
-	return &world{eye: vec3{0, 0, 5}, spin: spin, turn: vec3{0.1, 0.25, 0.04}, speed: 6,
-		view: [2]float64{1, 1}, held: map[mi.KeyCode]bool{}}
+	return &world{
+		eye: vec3{0, 0, 5}, spin: spin, turn: vec3{0.1, 0.25, 0.04}, speed: 6,
+		view: [2]float64{1, 1}, held: map[mi.KeyCode]bool{},
+	}
 }
 
 func (w *world) with(f func()) {

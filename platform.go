@@ -310,8 +310,10 @@ func FormatNumber(value float64, format NumberFormat) string {
 // With neither style it's the date, short.
 func FormatTime(t time.Time, date, clock DateTimeStyle) string {
 	instance := verify()
-	info := mimi.DateTimeFormat{Type: mimi.TypeDateTimeFormat,
-		DateStyle: mimi.DateTimeStyle(date), TimeStyle: mimi.DateTimeStyle(clock)}
+	info := mimi.DateTimeFormat{
+		Type:      mimi.TypeDateTimeFormat,
+		DateStyle: mimi.DateTimeStyle(date), TimeStyle: mimi.DateTimeStyle(clock),
+	}
 	return twoCallString("mimiFormatDateTime", func(capacity uint32, count *uint32, b *byte) mimi.Result {
 		return mimi.FormatDateTime(instance, seconds(t), &info, capacity, count, b)
 	})

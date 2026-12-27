@@ -35,9 +35,7 @@ void* go_open_library(const char* path, char** message) {
   return NULL;
 }
 
-static void* find(void* library, const char* name) {
-  return (void*)GetProcAddress((HMODULE)library, name);
-}
+static void* find(void* library, const char* name) { return (void*)GetProcAddress((HMODULE)library, name); }
 
 #else
 

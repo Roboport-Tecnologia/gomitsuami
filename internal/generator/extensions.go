@@ -42,7 +42,7 @@ func createInfo(c *registry.Command) *registry.Variable {
 	return nil
 }
 
-func outputs(r *registry.Registry, c *registry.Command) []registry.Variable {
+func outputs(c *registry.Command) []registry.Variable {
 	var out []registry.Variable
 	for _, p := range c.Params {
 		if p.Type == "MimiNode" && p.Pointers == 1 && !p.Const {
@@ -54,7 +54,7 @@ func outputs(r *registry.Registry, c *registry.Command) []registry.Variable {
 
 func (a *api) makesControl(c *registry.Command) bool {
 	info := createInfo(c)
-	if info == nil || len(outputs(a.r, c)) == 0 {
+	if info == nil || len(outputs(c)) == 0 {
 		return false
 	}
 	for _, m := range a.r.Struct(info.Type).Members {
@@ -91,7 +91,7 @@ func (a *api) writeExtension(e registry.Extension, pkg string, made []*registry.
 	for _, c := range made {
 		t := strings.TrimSuffix(strings.TrimPrefix(c.Name, "mimiCreate"), homeTag)
 		info := a.r.Struct(createInfo(c).Type)
-		outs := outputs(a.r, c)
+		outs := outputs(c)
 		self := outs[0]
 		base := a.kindType(self.Attrs["kind"])
 

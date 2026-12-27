@@ -219,8 +219,10 @@ func imagePage(*mi.Window) mi.Node {
 
 	option := platformTweaks{
 		macos: tweak{"AppKit: imageFrameStyle photo draws a photo's frame and shadow around it.", appKit("setImageFrameStyle:", 1)},
-		gtk: tweak{"GTK: content-fit cover fills the frame, cropping what doesn't fit.",
-			gtkCall("gtk_picture_set_content_fit", 2)},
+		gtk: tweak{
+			"GTK: content-fit cover fills the frame, cropping what doesn't fit.",
+			gtkCall("gtk_picture_set_content_fit", 2),
+		},
 		kde:     tweak{"Qt Quick: smooth off scales it pixel by pixel, sharp edges and all.", qtSet("smooth", false)},
 		windows: tweak{"WinUI: Stretch UniformToFill fills the frame, cropping what doesn't fit.", winUI("Stretch", "UniformToFill")},
 	}

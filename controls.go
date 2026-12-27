@@ -1,6 +1,8 @@
 package mitsuami
 
 import (
+	"errors"
+
 	"github.com/Roboport-Tecnologia/gomitsuami/internal/bridge"
 	"github.com/Roboport-Tecnologia/gomitsuami/mimi"
 )
@@ -245,55 +247,73 @@ type native struct {
 	toolkit   Toolkit
 	extension string
 	tweak     func(node mimi.Node, f func(object uintptr), data *mimi.UserData) mimi.Result
-	view      func(instance mimi.Instance, make func() uintptr, data *mimi.UserData, node *mimi.Node) mimi.Result
+	view      func(instance mimi.Instance, create func() uintptr, data *mimi.UserData, node *mimi.Node) mimi.Result
 }
 
 var natives = []native{
-	{ToolkitGtk, mimi.ROPGtkNativeExtensionName,
+	{
+		ToolkitGtk, mimi.ROPGtkNativeExtensionName,
 		func(node mimi.Node, f func(uintptr), data *mimi.UserData) mimi.Result {
 			*data = mimi.NewUserData(mimi.GtkTweakCallbackROP(func(_ mimi.Node, o uintptr) { f(o) }))
 			return mimi.SetGtkTweakROP(node, mimi.CallGtkTweakCallbackROP, uintptr(*data))
 		},
-		func(instance mimi.Instance, make func() uintptr, data *mimi.UserData, node *mimi.Node) mimi.Result {
-			*data = mimi.NewUserData(mimi.CreateGtkViewCallbackROP(make))
-			return mimi.CreateGtkViewROP(instance, &mimi.GtkViewCreateInfoROP{Type: mimi.TypeGtkViewCreateInfoROP,
-				UserData: uintptr(*data), PfnCreate: mimi.CallCreateGtkViewCallbackROP}, node)
-		}},
-	{ToolkitQt, mimi.ROPQtNativeExtensionName,
+		func(instance mimi.Instance, create func() uintptr, data *mimi.UserData, node *mimi.Node) mimi.Result {
+			*data = mimi.NewUserData(mimi.CreateGtkViewCallbackROP(create))
+			return mimi.CreateGtkViewROP(instance, &mimi.GtkViewCreateInfoROP{
+				Type:     mimi.TypeGtkViewCreateInfoROP,
+				UserData: uintptr(*data), PfnCreate: mimi.CallCreateGtkViewCallbackROP,
+			}, node)
+		},
+	},
+	{
+		ToolkitQt, mimi.ROPQtNativeExtensionName,
 		func(node mimi.Node, f func(uintptr), data *mimi.UserData) mimi.Result {
 			*data = mimi.NewUserData(mimi.QtTweakCallbackROP(func(_ mimi.Node, o uintptr) { f(o) }))
 			return mimi.SetQtTweakROP(node, mimi.CallQtTweakCallbackROP, uintptr(*data))
 		},
-		func(instance mimi.Instance, make func() uintptr, data *mimi.UserData, node *mimi.Node) mimi.Result {
-			*data = mimi.NewUserData(mimi.CreateQtViewCallbackROP(make))
-			return mimi.CreateQtViewROP(instance, &mimi.QtViewCreateInfoROP{Type: mimi.TypeQtViewCreateInfoROP,
-				UserData: uintptr(*data), PfnCreate: mimi.CallCreateQtViewCallbackROP}, node)
-		}},
-	{ToolkitAppkit, mimi.ROPAppkitNativeExtensionName,
+		func(instance mimi.Instance, create func() uintptr, data *mimi.UserData, node *mimi.Node) mimi.Result {
+			*data = mimi.NewUserData(mimi.CreateQtViewCallbackROP(create))
+			return mimi.CreateQtViewROP(instance, &mimi.QtViewCreateInfoROP{
+				Type:     mimi.TypeQtViewCreateInfoROP,
+				UserData: uintptr(*data), PfnCreate: mimi.CallCreateQtViewCallbackROP,
+			}, node)
+		},
+	},
+	{
+		ToolkitAppkit, mimi.ROPAppkitNativeExtensionName,
 		func(node mimi.Node, f func(uintptr), data *mimi.UserData) mimi.Result {
 			*data = mimi.NewUserData(mimi.AppKitTweakCallbackROP(func(_ mimi.Node, o uintptr) { f(o) }))
 			return mimi.SetAppKitTweakROP(node, mimi.CallAppKitTweakCallbackROP, uintptr(*data))
 		},
-		func(instance mimi.Instance, make func() uintptr, data *mimi.UserData, node *mimi.Node) mimi.Result {
-			*data = mimi.NewUserData(mimi.CreateAppKitViewCallbackROP(make))
-			return mimi.CreateAppKitViewROP(instance, &mimi.AppKitViewCreateInfoROP{Type: mimi.TypeAppKitViewCreateInfoROP,
-				UserData: uintptr(*data), PfnCreate: mimi.CallCreateAppKitViewCallbackROP}, node)
-		}},
-	{ToolkitWinui, mimi.ROPWinuiNativeExtensionName,
+		func(instance mimi.Instance, create func() uintptr, data *mimi.UserData, node *mimi.Node) mimi.Result {
+			*data = mimi.NewUserData(mimi.CreateAppKitViewCallbackROP(create))
+			return mimi.CreateAppKitViewROP(instance, &mimi.AppKitViewCreateInfoROP{
+				Type:     mimi.TypeAppKitViewCreateInfoROP,
+				UserData: uintptr(*data), PfnCreate: mimi.CallCreateAppKitViewCallbackROP,
+			}, node)
+		},
+	},
+	{
+		ToolkitWinui, mimi.ROPWinuiNativeExtensionName,
 		func(node mimi.Node, f func(uintptr), data *mimi.UserData) mimi.Result {
 			*data = mimi.NewUserData(mimi.WinUiTweakCallbackROP(func(_ mimi.Node, o uintptr) { f(o) }))
 			return mimi.SetWinUiTweakROP(node, mimi.CallWinUiTweakCallbackROP, uintptr(*data))
 		},
-		func(instance mimi.Instance, make func() uintptr, data *mimi.UserData, node *mimi.Node) mimi.Result {
-			*data = mimi.NewUserData(mimi.CreateWinUiViewCallbackROP(make))
-			return mimi.CreateWinUiViewROP(instance, &mimi.WinUiViewCreateInfoROP{Type: mimi.TypeWinUiViewCreateInfoROP,
-				UserData: uintptr(*data), PfnCreate: mimi.CallCreateWinUiViewCallbackROP}, node)
-		}},
-	{ToolkitWin32, mimi.ROPWin32NativeExtensionName,
+		func(instance mimi.Instance, create func() uintptr, data *mimi.UserData, node *mimi.Node) mimi.Result {
+			*data = mimi.NewUserData(mimi.CreateWinUiViewCallbackROP(create))
+			return mimi.CreateWinUiViewROP(instance, &mimi.WinUiViewCreateInfoROP{
+				Type:     mimi.TypeWinUiViewCreateInfoROP,
+				UserData: uintptr(*data), PfnCreate: mimi.CallCreateWinUiViewCallbackROP,
+			}, node)
+		},
+	},
+	{
+		ToolkitWin32, mimi.ROPWin32NativeExtensionName,
 		func(node mimi.Node, f func(uintptr), data *mimi.UserData) mimi.Result {
 			*data = mimi.NewUserData(mimi.Win32TweakCallbackROP(func(_ mimi.Node, o uintptr) { f(o) }))
 			return mimi.SetWin32TweakROP(node, mimi.CallWin32TweakCallbackROP, uintptr(*data))
-		}, nil},
+		}, nil,
+	},
 }
 
 // NativeExtensions names the native extensions the library has, which
@@ -344,20 +364,22 @@ func (n *NodeBase) SetNativeTweak(toolkit Toolkit, tweak func(object uintptr)) {
 	n.tweaking = data
 }
 
-// NewNativeView hosts an object of the platform's own that make gives, as
-// [NodeBase.SetNativeTweak] says which. make is called once, when the platform
+// NewNativeView hosts an object of the platform's own that create gives, as
+// [NodeBase.SetNativeTweak] says which. create is called once, when the platform
 // makes the node, and must make no calls to mitsuami. 0 is an empty view.
-func NewNativeView(make func() (object uintptr)) (*NodeBase, error) {
+func NewNativeView(create func() (object uintptr)) (*NodeBase, error) {
 	instance := verify()
 	running := runningNative()
 	if running == nil || running.view == nil {
-		return nil, &Error{Result: ErrorFeatureUnsupported, Function: "NewNativeView",
-			Message: RunningToolkit().String() + " has no native views"}
+		return nil, &Error{
+			Result: ErrorFeatureUnsupported, Function: "NewNativeView",
+			Message: RunningToolkit().String() + " has no native views",
+		}
 	}
 	var data mimi.UserData
 	var handle mimi.Node
 	result := running.view(instance, func() (object uintptr) {
-		guarded(func() { object = make() })
+		guarded(func() { object = create() })
 		return object
 	}, &data, &handle)
 	if err := callError(result, "NewNativeView"); err != nil {
@@ -456,7 +478,8 @@ func acquireSurface(node mimi.Node) (*NativeSurface, error) {
 	}
 	if err := callError(result, "GPUSurface.Acquire"); err != nil {
 		s.Release()
-		if e := err.(*Error); e.Result == ErrorFunctionUnsupported && e.Message == "" {
+		var e *Error
+		if errors.As(err, &e) && e.Result == ErrorFunctionUnsupported && e.Message == "" {
 			e.Message = "it needs " + surfaces[s.Platform].extension + " in App.Extensions (SurfaceExtensions)"
 		}
 		return nil, err

@@ -22,14 +22,24 @@ export XDG_RUNTIME_DIR="$work"
 unset DISPLAY WAYLAND_DISPLAY SWAYSOCK
 WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 sway -c "$work/config" >"$work/log" 2>&1 &
 sway=$!
+# shellcheck disable=SC2154 # The trap sets it.
 trap 'status=$?; kill $sway 2>/dev/null || :; wait $sway 2>/dev/null || :; rm -rf "$work"; exit $status' EXIT
 display=
 for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
     sleep 0.2
-    display="$(ls "$work" | grep -E '^wayland-[0-9]+$' | head -n 1)"
+    for socket in "$work"/wayland-*; do
+        case "$socket" in
+        *.lock | *'*') ;;
+        *) display="${socket##*/}" ;;
+        esac
+    done
     [ -n "$display" ] && break
 done
-[ -n "$display" ] || { cat "$work/log" >&2; echo "headless sway didn't start" >&2; exit 1; }
+[ -n "$display" ] || {
+    cat "$work/log" >&2
+    echo "headless sway didn't start" >&2
+    exit 1
+}
 export GDK_BACKEND=wayland WAYLAND_DISPLAY="$display"
 export MITSUAMI_BACKEND="${MITSUAMI_BACKEND:-gtk}"
 [ $# -gt 0 ] || set -- -run 'TestSurface|TestGPUSurfaceRenders' -v . ./examples/showcase

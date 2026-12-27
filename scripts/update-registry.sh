@@ -12,8 +12,14 @@ set -e
 from="${1:?usage: $0 <registry folder>}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 headers="$from/../../../include/mitsuami"
-[ -f "$from/mimi.xml" ] || { echo "no mimi.xml in $from" >&2; exit 1; }
-[ -f "$headers/mitsuami.h" ] || { echo "no mitsuami.h in $headers" >&2; exit 1; }
+[ -f "$from/mimi.xml" ] || {
+    echo "no mimi.xml in $from" >&2
+    exit 1
+}
+[ -f "$headers/mitsuami.h" ] || {
+    echo "no mitsuami.h in $headers" >&2
+    exit 1
+}
 # Copied aside first: a failed copy leaves both as they were.
 new="$(mktemp -d)"
 trap 'rm -rf "$new"' EXIT

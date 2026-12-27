@@ -19,16 +19,25 @@ func textPage(*mi.Window) mi.Node {
 	for _, s := range []struct {
 		name  string
 		style mi.TextStyle
-	}{{"Large title", mi.TextStyleLargeTitle}, {"Title", mi.TextStyleTitle}, {"Headline", mi.TextStyleHeadline},
-		{"Body", mi.TextStyleBody}, {"Callout", mi.TextStyleCallout}, {"Caption", mi.TextStyleCaption}, {"Monospace", mi.TextStyleMonospace}} {
+	}{
+		{"Large title", mi.TextStyleLargeTitle},
+		{"Title", mi.TextStyleTitle},
+		{"Headline", mi.TextStyleHeadline},
+		{"Body", mi.TextStyleBody},
+		{"Callout", mi.TextStyleCallout},
+		{"Caption", mi.TextStyleCaption},
+		{"Monospace", mi.TextStyleMonospace},
+	} {
 		styles.Add(styled(s.name, s.style))
 	}
 	selectable := func(text string) mi.Node {
 		return mi.With(mi.NewText(text), func(t *mi.Text) { t.SetSelectable(true) })
 	}
 	option := platformTweaks{
-		macos: tweak{"AppKit: allowsExpansionToolTips shows the whole text in a tooltip, under the pointer, when it's cut off.",
-			appKit("setAllowsExpansionToolTips:", 1)},
+		macos: tweak{
+			"AppKit: allowsExpansionToolTips shows the whole text in a tooltip, under the pointer, when it's cut off.",
+			appKit("setAllowsExpansionToolTips:", 1),
+		},
 		gtk:     tweak{"GTK: Pango attributes style runs of the text, here all of it underlined.", underline},
 		kde:     tweak{"Qt Quick: textFormat MarkdownText renders the text as Markdown.", qtSet("textFormat", 3)},
 		windows: tweak{"WinUI: CharacterSpacing spreads the letters, in thousandths of an em.", winUI("CharacterSpacing", "200")},
@@ -73,8 +82,10 @@ func textPlayground() mi.Node {
 		paragraph.SetWidth(mi.Points(v))
 	})
 	cuts := []mi.Truncation{mi.TruncationStart, mi.TruncationMiddle, mi.TruncationEnd}
-	colors := []mi.Colorer{mi.SemanticColorLabel, secondary, mi.SemanticColorAccent, mi.SemanticColorError,
-		mi.SemanticColorWarning, mi.SemanticColorSuccess, mi.RGB(0x80, 0x40, 0xC0)}
+	colors := []mi.Colorer{
+		mi.SemanticColorLabel, secondary, mi.SemanticColorAccent, mi.SemanticColorError,
+		mi.SemanticColorWarning, mi.SemanticColorSuccess, mi.RGB(0x80, 0x40, 0xC0),
+	}
 	weights := []mi.FontWeight{mi.FontWeightRegular, mi.FontWeightMedium, mi.FontWeightSemibold, mi.FontWeightBold}
 	aligns := []mi.TextAlign{mi.TextAlignStart, mi.TextAlignCenter, mi.TextAlignEnd}
 	choice := func(label string, options string, selected int, set func(int)) []mi.Node {
@@ -106,8 +117,10 @@ func textInputPage(*mi.Window) mi.Node {
 	disabled.SetEnabled(false)
 	option := platformTweaks{
 		macos: tweak{"AppKit: bezeled off draws the field without its border, as fields edited in place are.", appKit("setBezeled:", 0)},
-		gtk: tweak{"GTK: an entry can show icons at either end; this one a search icon.",
-			gtkCall("gtk_entry_set_icon_from_icon_name", 0, "system-search-symbolic")},
+		gtk: tweak{
+			"GTK: an entry can show icons at either end; this one a search icon.",
+			gtkCall("gtk_entry_set_icon_from_icon_name", 0, "system-search-symbolic"),
+		},
 		kde:     tweak{"Qt Quick: maximumLength stops the field at 8 characters: type to see.", qtSet("maximumLength", 8)},
 		windows: tweak{"WinUI: Header draws a caption above the text box, WinUI's own way to label it.", winUI("Header", "Name")},
 	}
@@ -188,8 +201,10 @@ func password(label, text, placeholder string) *mi.PasswordInput {
 
 func passwordInputPage(*mi.Window) mi.Node {
 	option := platformTweaks{
-		macos: tweak{"AppKit: echosBullets off shows nothing as you type, not even bullets.",
-			func(view uintptr) { send(ask(view, "cell", 0), "setEchosBullets:", 0) }},
+		macos: tweak{
+			"AppKit: echosBullets off shows nothing as you type, not even bullets.",
+			func(view uintptr) { send(ask(view, "cell", 0), "setEchosBullets:", 0) },
+		},
 		gtk:     tweak{"GTK: show-peek-icon adds the eye button that shows the password.", gtkCall("gtk_password_entry_set_show_peek_icon", true)},
 		kde:     tweak{"Kirigami: showPassword starts with the password shown; the eye button hides it.", qtSet("showPassword", true)},
 		windows: tweak{"WinUI: PasswordChar hides the text behind asterisks instead of dots.", winUI("PasswordChar", "*")},
@@ -265,10 +280,14 @@ func searchInputPage(*mi.Window) mi.Node {
 		found.SetText(onOff(matches == nil, "No fruit matches", strings.Join(matches, ", ")))
 	})
 	option := platformTweaks{
-		macos: tweak{"AppKit: sendsSearchStringImmediately searches on every keystroke, without waiting for a pause.",
-			appKit("setSendsSearchStringImmediately:", 1)},
-		gtk: tweak{"GTK: search-delay waits a second after typing stops before it searches, not 150 ms.",
-			gtkCall("gtk_search_entry_set_search_delay", 1000)},
+		macos: tweak{
+			"AppKit: sendsSearchStringImmediately searches on every keystroke, without waiting for a pause.",
+			appKit("setSendsSearchStringImmediately:", 1),
+		},
+		gtk: tweak{
+			"GTK: search-delay waits a second after typing stops before it searches, not 150 ms.",
+			gtkCall("gtk_search_entry_set_search_delay", 1000),
+		},
 		kde:     tweak{"Kirigami: delaySearch waits 2 seconds after typing stops before it searches, for slow searches.", qtSet("delaySearch", true)},
 		windows: tweak{"WinUI: Header draws a caption above the search box, WinUI's own way to label it.", winUI("Header", "Find in mail")},
 	}
@@ -390,12 +409,14 @@ func textArea(label, text string, lines int) *mi.TextArea {
 }
 
 func textAreaPage(*mi.Window) mi.Node {
-	sample := "A line long enough to wrap, or not, as the platform sets it: recieve, teh.\nA second line."
+	sample := "A line long enough to wrap, or not, as the platform sets it: recieve, teh.\nA second line." //nolint:misspell // For its spelling to be checked.
 	option := platformTweaks{
 		macos: tweak{"AppKit: continuous spell checking underlines words as you type.", appKit("setContinuousSpellCheckingEnabled:", 1)},
 		gtk:   tweak{"GTK: monospace sets the text in the fixed-width font.", gtkCall("gtk_text_view_set_monospace", true)},
-		kde: tweak{"Qt Quick: wrapMode WrapAnywhere breaks lines anywhere, even inside a word, instead of between words.",
-			qtSet("wrapMode", 3)},
+		kde: tweak{
+			"Qt Quick: wrapMode WrapAnywhere breaks lines anywhere, even inside a word, instead of between words.",
+			qtSet("wrapMode", 3),
+		},
 		windows: tweak{"WinUI: Header draws a caption above the text box, WinUI's own way to label it.", winUI("Header", "Message")},
 	}
 	return page(feedbackForm(), buildLog(), textAreaPlayground(),
@@ -439,14 +460,14 @@ func buildLog() mi.Node {
 	log.SetFollowsEnd(true)
 	status := grown(caption("0 lines"))
 	status.SetMaxLines(1)
-	var clear, save, start *mi.Button
+	var clearAll, save, start *mi.Button
 	var timer *mi.Timer
 	line, saved, savedIn := 0, "", ""
 	steps := []string{"Resolving", "Downloading", "Compiling", "Linking", "Testing"}
 	update := func() {
 		running, text := timer != nil, log.Text()
 		status.SetText(strings.TrimSpace(fmt.Sprintf("%d lines %s", strings.Count(text, "\n"), saved)))
-		clear.SetEnabled(!running)
+		clearAll.SetEnabled(!running)
 		save.SetEnabled(!running && text != "")
 		start.SetText(onOff(running, "Stop", "Start"))
 	}
@@ -474,12 +495,12 @@ func buildLog() mi.Node {
 		}
 		update()
 	})
-	clear = button("Clear", func() { log.SetText(""); update() })
+	clearAll = button("Clear", func() { log.SetText(""); update() })
 	save = button("Save…", func() {
 		text := log.Text()
 		mi.SaveFile(mi.SaveDialog{Title: "Save build log", Name: "build.log", StartFolder: savedIn, Filters: []mi.FileFilter{
 			{Name: "Log files", Extensions: []string{"log", "txt"}}, {Name: "All files"}, // No extensions: every file.
-		}}).Then(func(path string, err error) {
+		}}).Then(func(path string, _ error) {
 			if path == "" || log.Destroyed() {
 				return
 			}
@@ -494,7 +515,7 @@ func buildLog() mi.Node {
 	})
 	save.SetEnabled(false)
 	log.OnDestroyed(stop) // Leaving the page ends a run with it.
-	return section("Build log", log, row(mi.SpacingMd, status, clear, save, start))
+	return section("Build log", log, row(mi.SpacingMd, status, clearAll, save, start))
 }
 
 func textAreaPlayground() mi.Node {

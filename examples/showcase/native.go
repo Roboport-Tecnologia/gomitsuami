@@ -28,7 +28,7 @@ func (p platformTweaks) here() tweak {
 // optionRefused hears of a property that wasn't set: a page is as good without
 // it, but the tests fail. Qt refuses no name: one an object hasn't becomes a
 // property it gets.
-var optionRefused = func(what string, result mimi.Result) {}
+var optionRefused = func(string, mimi.Result) {}
 
 func try(result mimi.Result, what string) {
 	if result.Failed() {

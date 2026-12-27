@@ -373,8 +373,10 @@ func (e *Element) State() State {
 		c := mimi.A11yStateROP{Type: mimi.TypeA11yStateROP}
 		bridge.Check(mimi.GetA11yStateROP(node, &c), "mimiGetA11yStateROP")
 		s.Flags, s.Role, s.Level = mitsuami.A11yStateFlags(c.Flags), mitsuami.A11yRole(c.Role), int(c.Level)
-		s.Frame = mitsuami.Rect{X: float64(c.Frame.Offset.X), Y: float64(c.Frame.Offset.Y),
-			Width: float64(c.Frame.Extent.Width), Height: float64(c.Frame.Extent.Height)}
+		s.Frame = mitsuami.Rect{
+			X: float64(c.Frame.Offset.X), Y: float64(c.Frame.Offset.Y),
+			Width: float64(c.Frame.Extent.Width), Height: float64(c.Frame.Extent.Height),
+		}
 		for which, to := range map[mimi.A11yTextROP]*string{
 			mimi.A11yTextNameROP: &s.Name, mimi.A11yTextDescriptionROP: &s.Description, mimi.A11yTextValueROP: &s.Value,
 		} {
@@ -493,8 +495,10 @@ func (e *Element) choose(action mimi.A11yActionROP, target mimi.MenuTarget, item
 func (e *Element) PressKey(key mitsuami.Shortcut) {
 	e.ui.t.Helper()
 	e.do(func(node mimi.Node) {
-		bridge.Check(mimi.PressKeyROP(node, &mimi.Shortcut{Key: mimi.Key(key.Key), Character: uint32(key.Character),
-			Modifiers: mimi.ShortcutModifierFlags(key.Modifiers)}), "mimiPressKeyROP")
+		bridge.Check(mimi.PressKeyROP(node, &mimi.Shortcut{
+			Key: mimi.Key(key.Key), Character: uint32(key.Character),
+			Modifiers: mimi.ShortcutModifierFlags(key.Modifiers),
+		}), "mimiPressKeyROP")
 	})
 }
 

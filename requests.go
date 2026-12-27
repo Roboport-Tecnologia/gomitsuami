@@ -39,7 +39,8 @@ func (e *RequestError) Error() string {
 
 // ask makes a request: call makes it in the C API, and convert reads its answer.
 func ask[T any](function string, call func(instance mimi.Instance, c *mimi.Arena, handle *mimi.Request) mimi.Result,
-	convert func(answer unsafe.Pointer, outcome RequestOutcome) (T, error)) *Request[T] {
+	convert func(answer unsafe.Pointer, outcome RequestOutcome) (T, error),
+) *Request[T] {
 	r := &Request[T]{done: make(chan struct{})}
 	start := func() error {
 		var c mimi.Arena
@@ -259,8 +260,10 @@ type FileFilter struct {
 func filtersC(c *mimi.Arena, filters []FileFilter) *mimi.FileFilter {
 	out := make([]mimi.FileFilter, len(filters))
 	for i, f := range filters {
-		out[i] = mimi.FileFilter{Type: mimi.TypeFileFilter, Name: optional(c, f.Name),
-			ExtensionCount: uint32(len(f.Extensions)), Extensions: c.Strings(f.Extensions)}
+		out[i] = mimi.FileFilter{
+			Type: mimi.TypeFileFilter, Name: optional(c, f.Name),
+			ExtensionCount: uint32(len(f.Extensions)), Extensions: c.Strings(f.Extensions),
+		}
 	}
 	return mimi.Array(c, out)
 }
@@ -369,8 +372,10 @@ func launch(kind mimi.LaunchTarget, target string, window *Window) *Request[stru
 		return refuse[struct{}](err)
 	}
 	return ask("mimiLaunch", func(instance mimi.Instance, c *mimi.Arena, handle *mimi.Request) mimi.Result {
-		return mimi.Launch(instance, &mimi.LaunchInfo{Type: mimi.TypeLaunchInfo, Window: windowHandle(window),
-			TargetType: kind, Target: c.String(target)}, handle)
+		return mimi.Launch(instance, &mimi.LaunchInfo{
+			Type: mimi.TypeLaunchInfo, Window: windowHandle(window),
+			TargetType: kind, Target: c.String(target),
+		}, handle)
 	}, finished)
 }
 
@@ -381,8 +386,10 @@ func MoveToTrash(paths []string, window *Window) *Request[struct{}] {
 		return refuse[struct{}](err)
 	}
 	return ask("mimiMoveToTrash", func(instance mimi.Instance, c *mimi.Arena, handle *mimi.Request) mimi.Result {
-		return mimi.MoveToTrash(instance, &mimi.TrashInfo{Type: mimi.TypeTrashInfo, Window: windowHandle(window),
-			PathCount: uint32(len(paths)), Paths: c.Strings(paths)}, handle)
+		return mimi.MoveToTrash(instance, &mimi.TrashInfo{
+			Type: mimi.TypeTrashInfo, Window: windowHandle(window),
+			PathCount: uint32(len(paths)), Paths: c.Strings(paths),
+		}, handle)
 	}, finished)
 }
 
@@ -396,8 +403,10 @@ type Notification struct {
 // ShowNotification shows a notification.
 func ShowNotification(n Notification) *Request[struct{}] {
 	return ask("mimiShowNotification", func(instance mimi.Instance, c *mimi.Arena, handle *mimi.Request) mimi.Result {
-		return mimi.ShowNotification(instance, &mimi.NotificationInfo{Type: mimi.TypeNotificationInfo,
-			Id: optional(c, n.ID), Title: optional(c, n.Title), Body: optional(c, n.Body)}, handle)
+		return mimi.ShowNotification(instance, &mimi.NotificationInfo{
+			Type: mimi.TypeNotificationInfo,
+			Id:   optional(c, n.ID), Title: optional(c, n.Title), Body: optional(c, n.Body),
+		}, handle)
 	}, finished)
 }
 

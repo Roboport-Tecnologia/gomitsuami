@@ -127,9 +127,12 @@ func menusPage(window *mi.Window) mi.Node {
 			mi.MenuItem{Title: "Reset", Action: say("Reset"), Update: func(m *mi.MenuItem) { m.Hidden = !running }},
 		}},
 		mi.Submenu{Title: "View", Items: []mi.MenuEntry{
-			mi.MenuItem{Title: "Show Sidebar", Action: func() { sidebar = !sidebar; showView() },
-				Update: func(m *mi.MenuItem) { m.Check = mi.Checked(sidebar) }},
-			mi.MenuSeparator{}, zoom("Small", false), zoom("Large", true),
+			mi.MenuItem{
+				Title: "Show Sidebar", Action: func() { sidebar = !sidebar; showView() },
+				Update: func(m *mi.MenuItem) { m.Check = mi.Checked(sidebar) },
+			},
+			mi.MenuSeparator{},
+			zoom("Small", false), zoom("Large", true),
 		}})
 	showView()
 	root := mi.Lay(mi.NewColumn(state, view, log), mi.Layout{Padding: mi.SpacingXl, Gap: mi.SpacingMd})
@@ -357,7 +360,8 @@ func hoverPage(*mi.Window) mi.Node {
 	// app lays one where the text area shows no placeholder.
 	insets := mi.GetPlatformMetrics().TextAreaInsets
 	area, hint := grown(textArea("Message", "", 3)), mi.Lay(mi.NewColumn(colored("Write a message", mi.SemanticColorPlaceholder)), mi.Layout{
-		Position: mi.PositionAbsolute, Inset: mi.Edges{Top: mi.Points(insets.Top).Length(), Start: mi.Points(insets.Start).Length()}})
+		Position: mi.PositionAbsolute, Inset: mi.Edges{Top: mi.Points(insets.Top).Length(), Start: mi.Points(insets.Start).Length()},
+	})
 	hint.SetClickThrough(true)
 	area.OnTextChanged(func(text string) { hint.SetHidden(text != "") })
 	return page(section("A box and a button inside", box), section("Rows", list, started), section("Double-click to rename", rename),
@@ -417,7 +421,8 @@ func roleOf(b *mi.Button, role mi.ButtonRole) *mi.Button { b.SetRole(role); retu
 // machineWindow edits a machine in a window of its own: what the form shows is
 // apart from what's saved until Save. Closing it with changes asks first.
 func machineWindow(name string, saved *machineSettings, openAs int, launcher *mi.Window,
-	track func(*mi.Window) *mi.Window, savedChanged func()) *mi.Window {
+	track func(*mi.Window) *mi.Window, savedChanged func(),
+) *mi.Window {
 	form := *saved
 	var window *mi.Window
 	memory, cpus := number("Memory (MB)", 16, 512, 16, float64(form.memory)), grown(mi.NewText(""))
@@ -437,7 +442,8 @@ func machineWindow(name string, saved *machineSettings, openAs int, launcher *mi
 			window.Close()
 			return
 		}
-		mi.ShowAlert(mi.Alert{Title: "Save the changes to " + name + "?", Message: "Your changes are lost if you don't save them.",
+		mi.ShowAlert(mi.Alert{
+			Title: "Save the changes to " + name + "?", Message: "Your changes are lost if you don't save them.",
 			Style: mi.AlertStyleWarning, Window: window, Buttons: mi.Buttons("Save", "Don't Save", "Cancel"),
 		}).Then(func(button int, _ error) {
 			switch button {

@@ -111,8 +111,10 @@ func (t *target) render(native *mi.NativeSurface, w *world, quit <-chan struct{}
 		return device.CreateRenderPipeline(&wgpu.RenderPipelineDescriptor{
 			Label:  fragment,
 			Vertex: wgpu.VertexState{Module: module, EntryPoint: "vs"},
-			Fragment: &wgpu.FragmentState{Module: module, EntryPoint: fragment,
-				Targets: []wgpu.ColorTargetState{{Format: format, WriteMask: wgpu.ColorWriteMaskAll}}},
+			Fragment: &wgpu.FragmentState{
+				Module: module, EntryPoint: fragment,
+				Targets: []wgpu.ColorTargetState{{Format: format, WriteMask: wgpu.ColorWriteMaskAll}},
+			},
 			Primitive:   wgpu.PrimitiveState{Topology: wgpu.PrimitiveTopologyTriangleList},
 			Multisample: wgpu.MultisampleState{Count: 1, Mask: 0xffffffff},
 		})
@@ -168,8 +170,10 @@ func (t *target) render(native *mi.NativeSurface, w *world, quit <-chan struct{}
 			continue
 		}
 		if size != configured {
-			t.surface.Configure(device, &wgpu.SurfaceConfiguration{Usage: wgpu.TextureUsageRenderAttachment, Format: format,
-				Width: uint32(size.Width), Height: uint32(size.Height), PresentMode: wgpu.PresentModeFifo, DesiredMaximumFrameLatency: 2})
+			t.surface.Configure(device, &wgpu.SurfaceConfiguration{
+				Usage: wgpu.TextureUsageRenderAttachment, Format: format,
+				Width: uint32(size.Width), Height: uint32(size.Height), PresentMode: wgpu.PresentModeFifo, DesiredMaximumFrameLatency: 2,
+			})
 			configured = size
 		}
 		if size != inked {

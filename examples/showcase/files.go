@@ -115,7 +115,8 @@ func trashPage(*mi.Window) mi.Node {
 	}
 	// For a disk without a trash, as Finder and Files do.
 	deleteForGood := func(paths []string) {
-		mi.ShowAlert(mi.Alert{Title: "Delete " + itemCount(len(paths)) + " immediately?", Style: mi.AlertStyleWarning,
+		mi.ShowAlert(mi.Alert{
+			Title: "Delete " + itemCount(len(paths)) + " immediately?", Style: mi.AlertStyleWarning,
 			Message: "This disk has no trash. You can't undo this action.",
 			Buttons: []mi.AlertButton{{Title: "Delete", Destructive: true}, {Title: "Cancel"}},
 		}).Then(func(button int, _ error) {
@@ -187,9 +188,11 @@ func launchPage(window *mi.Window) mi.Node {
 		open.SetA11yLabel("Open " + title)
 		things.Add(row(mi.SpacingMd, grown(mi.NewText(title)), open))
 	}
-	for _, f := range [][3]string{{"Text file", "Notes.txt", "Opened from mitsuami.\n"},
+	for _, f := range [][3]string{
+		{"Text file", "Notes.txt", "Opened from mitsuami.\n"},
 		{"Web page", "Page.html", "<!doctype html><title>mitsuami</title><h1>Opened from mitsuami</h1>\n"},
-		{"Unknown type", "Mystery.mitsuami-unknown", "No app opens this.\n"}} {
+		{"Unknown type", "Mystery.mitsuami-unknown", "No app opens this.\n"},
+	} {
 		makeFile(filepath.Join(folder, f[1]), f[2])
 		add(f[0], f[1])
 	}
@@ -281,7 +284,8 @@ func fileDropPage(*mi.Window) mi.Node {
 		return g
 	}
 	add := button("Add…", func() {
-		mi.OpenFiles(mi.OpenDialog{Title: "Add disc images", Flags: mi.OpenFileDialogMultiple, StartFolder: lastFolder,
+		mi.OpenFiles(mi.OpenDialog{
+			Title: "Add disc images", Flags: mi.OpenFileDialogMultiple, StartFolder: lastFolder,
 			Filters: []mi.FileFilter{{Name: "Disc images", Extensions: []string{"iso", "cue"}}, {Name: "All files"}},
 		}).Then(func(paths []string, _ error) {
 			if len(paths) > 0 && !lines.Destroyed() {

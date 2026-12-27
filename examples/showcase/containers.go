@@ -83,8 +83,10 @@ func separatorPage(*mi.Window) mi.Node {
 	})
 	option := platformTweaks{
 		macos: tweak{"AppKit: transparent keeps the separator's room but draws nothing.", appKit("setTransparent:", 1)},
-		gtk: tweak{"GTK: the spacer class keeps the separator's room but draws nothing, as libadwaita spaces groups.",
-			gtkCall("gtk_widget_add_css_class", "spacer")},
+		gtk: tweak{
+			"GTK: the spacer class keeps the separator's room but draws nothing, as libadwaita spaces groups.",
+			gtkCall("gtk_widget_add_css_class", "spacer"),
+		},
 		kde:     tweak{"Kirigami: the light weight, as inside lists and cards.", qtSet("weight", 0)},
 		windows: tweak{"WinUI: none; Fluent's divider is a plain line.", nil},
 	}
@@ -117,10 +119,14 @@ func listPage(*mi.Window) mi.Node {
 	option := platformTweaks{
 		macos: tweak{"AppKit: usesAlternatingRowBackgroundColors stripes the rows.", appKit("setUsesAlternatingRowBackgroundColors:", 1)},
 		gtk:   tweak{"GTK: show-separators draws a line between rows.", gtkCall("gtk_list_view_set_show_separators", true)},
-		kde: tweak{"Qt Quick: keyNavigationWraps moves from the last row to the first with the arrow keys, and back.",
-			qtSet("keyNavigationWraps", true)},
-		windows: tweak{"WinUI: SingleSelectionFollowsFocus off lets the arrow keys move without selecting; Space selects.",
-			winUI("SingleSelectionFollowsFocus", "False")},
+		kde: tweak{
+			"Qt Quick: keyNavigationWraps moves from the last row to the first with the arrow keys, and back.",
+			qtSet("keyNavigationWraps", true),
+		},
+		windows: tweak{
+			"WinUI: SingleSelectionFollowsFocus off lets the arrow keys move without selecting; Space selects.",
+			winUI("SingleSelectionFollowsFocus", "False"),
+		},
 	}
 	return page(
 		section("Styles", mi.Lay(mi.NewRow(
@@ -403,8 +409,10 @@ func tablePage(*mi.Window) mi.Node {
 		macos: tweak{"AppKit: usesAlternatingRowBackgroundColors stripes the rows.", appKit("setUsesAlternatingRowBackgroundColors:", 1)},
 		gtk:   tweak{"GTK: show-column-separators draws a line between columns.", gtkCall("gtk_column_view_set_show_column_separators", true)},
 		kde:   tweak{"Qt Quick: alternatingRows stripes the rows.", qtSet("alternatingRows", true)},
-		windows: tweak{"WinUI: SingleSelectionFollowsFocus off lets the arrow keys move without selecting; Space selects.",
-			winUI("SingleSelectionFollowsFocus", "False")},
+		windows: tweak{
+			"WinUI: SingleSelectionFollowsFocus off lets the arrow keys move without selecting; Space selects.",
+			winUI("SingleSelectionFollowsFocus", "False"),
+		},
 	}
 	return page(tablePlayground(), platformOption(option, tweaked(newSortedTable(8, 180), option)))
 }
@@ -733,8 +741,10 @@ func scrollViewPage(*mi.Window) mi.Node {
 	view.OnScrolled(func(p mi.Point) { offset.SetText(fmt.Sprintf("Scrolled to %.0f", p.Y)) })
 	option := platformTweaks{
 		macos: tweak{"AppKit: borderType bezel draws a sunken border around the scroll view.", appKit("setBorderType:", 2)},
-		gtk: tweak{"GTK: overlay-scrolling off gives classic scroll bars, beside the content and always shown.",
-			gtkCall("gtk_scrolled_window_set_overlay_scrolling", false)},
+		gtk: tweak{
+			"GTK: overlay-scrolling off gives classic scroll bars, beside the content and always shown.",
+			gtkCall("gtk_scrolled_window_set_overlay_scrolling", false),
+		},
 		kde:     tweak{"Kirigami: WheelHandler's verticalStepSize sets how far a wheel notch scrolls: one line here, instead of the system's three.", wheelStep},
 		windows: tweak{"WinUI: IsScrollInertiaEnabled off stops a touch or touchpad scroll as soon as you let go.", winUI("IsScrollInertiaEnabled", "False")},
 	}

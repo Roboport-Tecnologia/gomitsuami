@@ -21,7 +21,8 @@ func Check(result mimi.Result, function string) { check(result, function) }
 // convert returns: outcome says how it ended, and a [RequestError] says that it
 // failed. It isn't called if the app cancels the request.
 func Ask[T any](function string, call func(instance mimi.Instance, c *mimi.Arena, request *mimi.Request) mimi.Result,
-	convert func(answer *mimi.EventDataBaseHeader, outcome RequestOutcome) (T, error)) *Request[T] {
+	convert func(answer *mimi.EventDataBaseHeader, outcome RequestOutcome) (T, error),
+) *Request[T] {
 	return ask(function, call, func(answer unsafe.Pointer, outcome RequestOutcome) (T, error) {
 		return convert((*mimi.EventDataBaseHeader)(answer), outcome)
 	})
@@ -57,7 +58,8 @@ func OnEvent(event mimi.StructureType, handler func(event *mimi.EventDataBaseHea
 }
 
 func addEvent(events map[mimi.StructureType]*signal[*mimi.EventDataBaseHeader], event mimi.StructureType,
-	handler func(event *mimi.EventDataBaseHeader)) (remove func()) {
+	handler func(event *mimi.EventDataBaseHeader),
+) (remove func()) {
 	s := events[event]
 	if s == nil {
 		s = &signal[*mimi.EventDataBaseHeader]{}

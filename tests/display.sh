@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # Sourced by the test scripts: where the library's plug-ins are, and a private
 # display, so nothing opens on the desktop.
 
@@ -20,12 +21,17 @@ if [ "$(uname -s)" = Linux ]; then
     export XDG_RUNTIME_DIR="$runtime"
     gtk4-broadwayd --unixsocket "$runtime/http" :5 >"$runtime/log" 2>&1 &
     broadway=$!
+    # shellcheck disable=SC2154 # The trap sets it.
     trap 'status=$?; kill $broadway 2>/dev/null || :; wait $broadway 2>/dev/null || :; rm -rf "$runtime"; exit $status' EXIT
     for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
         [ -S "$runtime/broadway6.socket" ] && break
         sleep 0.1
     done
-    [ -S "$runtime/broadway6.socket" ] || { cat "$runtime/log" >&2; echo "gtk4-broadwayd didn't start" >&2; exit 1; }
+    [ -S "$runtime/broadway6.socket" ] || {
+        cat "$runtime/log" >&2
+        echo "gtk4-broadwayd didn't start" >&2
+        exit 1
+    }
     export GDK_BACKEND=broadway BROADWAY_DISPLAY=:5
     # The library has both toolkits and would choose Kirigami in a KDE
     # session: GTK, on this display, unless the run asks for another.

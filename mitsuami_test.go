@@ -73,7 +73,7 @@ func TestProperties(t *testing.T) {
 		equal(t, "range", []float64{least, most, step, s.Value()}, []float64{0, 10, 2, 4})
 		w.Children()[0].Base().Detach()
 		w.Add(mi.NewColumn(tabs, s))
-	}, func(ui *mt.UI) {})
+	}, func(*mt.UI) {})
 }
 
 func TestLayout(t *testing.T) {
@@ -111,7 +111,7 @@ func TestLayout(t *testing.T) {
 		equal(t, "hidden", row.Hidden(), true)
 		equal(t, "direction kept", row.Direction(), mi.LayoutDirectionRow)
 		n.Add(row)
-	}, func(ui *mt.UI) {})
+	}, func(*mt.UI) {})
 }
 
 type labelled struct {
@@ -143,7 +143,7 @@ func TestTree(t *testing.T) {
 			n.OnDestroyed(func() { gone++ })
 		}
 		column.Clear()
-		mi.Post(func() {
+		_ = mi.Post(func() {
 			equal(t, "destroyed", gone, 3)
 			equal(t, "a destroyed", a.Destroyed(), true)
 			a.Destroy() // Again: nothing.
@@ -277,8 +277,10 @@ func TestMenus(t *testing.T) {
 			{Title: "Two", Menu: []mi.MenuEntry{mi.MenuItem{Title: "Open", Action: choose("two")}}},
 		}})
 		mi.SetMenuBar(mi.Submenu{Title: "View", Items: []mi.MenuEntry{
-			mi.MenuItem{Title: "Wrap", Action: func() { wrap = !wrap },
-				Update: func(m *mi.MenuItem) { m.Check = mi.Checked(wrap) }},
+			mi.MenuItem{
+				Title: "Wrap", Action: func() { wrap = !wrap },
+				Update: func(m *mi.MenuItem) { m.Check = mi.Checked(wrap) },
+			},
 			mi.Submenu{Title: "Recent", Update: func(m *mi.Submenu) {
 				m.Items = nil
 				for _, name := range recent {
@@ -358,8 +360,10 @@ func TestMenuOutlivesPage(t *testing.T) {
 			return mi.MenuItem{Title: title, Action: func() { chosen = append(chosen, title) }}
 		}
 		mi.SetMenuBar(mi.Submenu{Title: "File", Items: []mi.MenuEntry{item("App's")}})
-		window.SetMenuBar(mi.Submenu{Title: "Page", Items: []mi.MenuEntry{mi.MenuItem{Title: "Window's",
-			Action: item("Window's").Action, Update: func(m *mi.MenuItem) { m.Disabled = field.Text() == "" }}}})
+		window.SetMenuBar(mi.Submenu{Title: "Page", Items: []mi.MenuEntry{mi.MenuItem{
+			Title:  "Window's",
+			Action: item("Window's").Action, Update: func(m *mi.MenuItem) { m.Disabled = field.Text() == "" },
+		}}})
 		page.OnDestroyed(func() {
 			if field.Destroyed() != true || window.Destroyed() {
 				t.Error("the field isn't gone with its page, or the window is")
@@ -422,9 +426,7 @@ func TestList(t *testing.T) {
 		})
 		ui.Find(mt.Text("Grace"))
 		ui.Count(mt.Text("Ada"), 0)
-		if err := func() error { ui.Find(mt.Role(mi.A11yRoleListItem, "Grace")).Activate(); return nil }(); err != nil {
-			t.Fatal(err)
-		}
+		ui.Find(mt.Role(mi.A11yRoleListItem, "Grace")).Activate()
 		ui.Until("the row to activate", func() bool { return slices.Contains(activated, person{3, "Grace"}) })
 	})
 }
@@ -518,8 +520,10 @@ func TestRequests(t *testing.T) {
 
 		// Another goroutine, this one, asks and waits.
 		ctx := context.Background()
-		open := mi.OpenFiles(mi.OpenDialog{Flags: mi.OpenFileDialogMultiple,
-			Filters: []mi.FileFilter{{Name: "Text", Extensions: []string{"txt"}}}})
+		open := mi.OpenFiles(mi.OpenDialog{
+			Flags:   mi.OpenFileDialogMultiple,
+			Filters: []mi.FileFilter{{Name: "Text", Extensions: []string{"txt"}}},
+		})
 		ui.Request(mi.ScriptedRequestKindOpenFile).Open("/a b", odd)
 		paths, err := open.Wait(ctx)
 		equal(t, "paths", paths, []string{"/a b", odd})
@@ -550,7 +554,7 @@ func TestRequests(t *testing.T) {
 			t.Errorf("a cancelled alert gives %v", err)
 		}
 		ui.Do(func() {
-			if refused(func() { alert.Wait(ctx) }) == nil {
+			if refused(func() { _, _ = alert.Wait(ctx) }) == nil {
 				t.Error("the app's goroutine waited for itself")
 			}
 		})
@@ -572,7 +576,7 @@ func TestRequestOpenAtExit(t *testing.T) {
 	mt.Run(t, mt.Options{Scripted: true}, func() {
 		mi.NewWindow("Test")
 		open = mi.ShowAlert(mi.Alert{Title: "Open"})
-	}, func(ui *mt.UI) {})
+	}, func(*mt.UI) {})
 	select {
 	case <-open.Done():
 	default:
@@ -584,7 +588,8 @@ func TestGoroutines(t *testing.T) {
 	if err := mi.Post(func() {}); !errors.Is(err, mi.ErrNotRunning) {
 		t.Errorf("Post with no app gives %v", err)
 	}
-	if r := refused(func() { mi.NewText("") }); r != mi.ErrNotRunning {
+	r := refused(func() { mi.NewText("") })
+	if err, _ := r.(error); !errors.Is(err, mi.ErrNotRunning) {
 		t.Errorf("a node with no app gives %v", r)
 	}
 	var label *mi.Text
@@ -643,7 +648,7 @@ func TestPanics(t *testing.T) {
 			n.OnDestroyed(func() { panic(boom) })
 			n.Destroy()
 		},
-		"posted":  func() { view(mi.NewText("")); mi.Post(func() { panic(boom) }) },
+		"posted":  func() { view(mi.NewText("")); _ = mi.Post(func() { panic(boom) }) },
 		"timer":   func() { view(mi.NewText("")); mi.After(time.Millisecond, func() { panic(boom) }) },
 		"request": func() { view(mi.NewText("")); mi.ClipboardText().Then(func(string, error) { panic(boom) }) },
 		"draw": func() {
@@ -653,12 +658,14 @@ func TestPanics(t *testing.T) {
 			view(mi.NewListView(mi.ListOptions[int]{Build: func(int) mi.Node { panic(boom) }}, 1))
 		},
 		"cell": func() {
-			view(mi.NewTableView(mi.TableOptions[int]{Columns: []mi.TableColumn{{Title: "A"}},
-				Build: func(int, int) mi.Node { panic(boom) }}, 1))
+			view(mi.NewTableView(mi.TableOptions[int]{
+				Columns: []mi.TableColumn{{Title: "A"}},
+				Build:   func(int, int) mi.Node { panic(boom) },
+			}, 1))
 		},
 		"tweak": func() {
 			n := mi.NewButton("tweaked")
-			n.SetNativeTweak(mi.RunningToolkit(), func(object uintptr) { panic(boom) })
+			n.SetNativeTweak(mi.RunningToolkit(), func(uintptr) { panic(boom) })
 			view(n)
 		},
 		"native view": func() {
@@ -755,7 +762,7 @@ func TestLanguages(t *testing.T) {
 			t.Errorf("a long date is %q", s)
 		}
 		mi.NewWindow("Test")
-	}, func(ui *mt.UI) {})
+	}, func(*mt.UI) {})
 	equal(t, "graphemes", mi.CountGraphemes("né🇧🇷"), 3)
 }
 
@@ -769,7 +776,7 @@ func TestPlatform(t *testing.T) {
 			t.Errorf("work area: %v", s)
 		}
 		mi.NewWindow("Test")
-	}, func(ui *mt.UI) {})
+	}, func(*mt.UI) {})
 	extensions, err := mi.Extensions()
 	if err != nil || len(extensions) == 0 {
 		t.Errorf("extensions: %v, %v", extensions, err)
@@ -882,9 +889,15 @@ func TestPixelSizes(t *testing.T) {
 		mi.NewWindow("Test", image)
 		pix := make([]byte, 16)
 		for _, p := range []mi.Pixels{
-			{Width: 1 << 62, Height: 1}, {Width: 1, Height: 1 << 62}, {Width: 1, Height: 1<<32 + 1},
-			{Width: 1, Height: 5, Stride: 1 << 62}, {Width: 1, Height: 2, Stride: -4}, {Width: 2, Height: 1, Stride: 4},
-			{Width: 1 << 30, Height: 4}, {Width: 1, Height: 5}, {Width: 0, Height: 1},
+			{Width: 1 << 62, Height: 1},
+			{Width: 1, Height: 1 << 62},
+			{Width: 1, Height: 1<<32 + 1},
+			{Width: 1, Height: 5, Stride: 1 << 62},
+			{Width: 1, Height: 2, Stride: -4},
+			{Width: 2, Height: 1, Stride: 4},
+			{Width: 1 << 30, Height: 4},
+			{Width: 1, Height: 5},
+			{Width: 0, Height: 1},
 		} {
 			p.Pix = pix
 			if refused(func() { image.SetPixels(p) }) == nil {
@@ -892,5 +905,5 @@ func TestPixelSizes(t *testing.T) {
 			}
 		}
 		image.SetPixels(mi.Pixels{Width: 1, Height: 2, Stride: 12, Pix: pix}) // Its last row ends early.
-	}, func(ui *mt.UI) {})
+	}, func(*mt.UI) {})
 }
