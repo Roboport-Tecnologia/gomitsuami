@@ -18,8 +18,9 @@ proposal. Don't guess and don't patch around it. List it in
 
 ## Layout
 
-- `registry/`, `mimi/include/mitsuami/*.h`: copied from a libmitsuami build by
-  `scripts/update-registry.sh`. Never edited here.
+- `registry/*.xml`, `mimi/include/mitsuami/*.h`: copied from a libmitsuami build by
+  `scripts/update-registry.sh`. Never edited here. `registry/registry.go`, by hand,
+  embeds the registry for `mitsuami-gen`.
 - `internal/registry`, `internal/generator`: the generator (`go run ./internal/gen`).
   `raw.go` writes package mimi, `api.go` the root's, `extensions.go` a package
   per extension that makes controls. `features.go` is methods by hand whose
