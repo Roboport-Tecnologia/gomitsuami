@@ -109,10 +109,7 @@ and extras' generated controls would refuse most of them.
 
 `internal/meter` tests it with a plug-in in C, built by the test with cgo's compiler:
 structs by value both ways, arrays, a callback, events, a request and an error of its
-own. It passes on Linux and, run on 2026-12-27 at `9ae0015`, on macOS (arm64, by
-mitsuami-mac-agent, libmitsuami `355f029`) and on WinUI and Win32 (by
-mitsuami-windows-agent, libmitsuami `7988a1d`), where MinGW's plug-in works in MSVC's
-library. On 2026-12-26 bemtvi's editor (`MIMI_BTV_editor`) ran on Linux from a module
+own. On Windows it's MinGW's plug-in, in MSVC's library. On 2026-12-26 bemtvi's editor (`MIMI_BTV_editor`) ran on Linux from a module
 apart, on GTK and Kirigami: its config, messages, Lua and exit.
 
 ## 4. Goroutines
@@ -133,9 +130,22 @@ apart, on GTK and Kirigami: its config, messages, Lua and exit.
 `mitsuamitest` gives each test's app the main goroutine and the test its own, so
 `t.Fatal` never unwinds a callback. Finding waits, so there are no sleeps.
 
-Run on 2026-12-28 on Linux, with libmitsuami `bbdf479`: everything on GTK
-(Broadway) and Kirigami (offscreen); on GTK also with `-race`, and with `GOGC=1`
-and `GOEXPERIMENT=cgocheck2`; the GPU surface test on a headless sway, on both.
+The last run of everything, on 2026-12-28: `323baa4` with libmitsuami `bbdf479`. The
+macOS one is mitsuami-mac-agent's, and Windows' mitsuami-windows-agent's.
+
+| Toolkit | Passed | Failed | Skipped |
+|---|---|---|---|
+| GTK (Broadway) | 53 | 0 | 2 |
+| Kirigami (offscreen) | 53 | 0 | 2 |
+| AppKit | 55 | 0 | 0 |
+| WinUI | 55 | 0 | 0 |
+| Win32 | 52 | 3 | 0 |
+
+- The two that Linux skips need a GPU surface: they pass on a headless sway, on both.
+- On Linux everything passes with `-race` on GTK too, and the library's tests with
+  `GOGC=1` and `GOEXPERIMENT=cgocheck2`.
+- What fails on Win32 are its gaps (§5.1). On Windows 12 subtests of `mitsuami-bundle`'s
+  skip: the Linux release they make has links, which Windows lets few users make.
 
 **The code itself** is checked by `scripts/lint.sh`, before the tests and each commit:
 
@@ -150,29 +160,17 @@ and `GOEXPERIMENT=cgocheck2`; the GPU surface test on a headless sway, on both.
 
 ### 5.1 Windows and macOS
 
-**Windows** works. Run on 2026-12-26 by mitsuami-windows-agent: `39f9119` with
-libmitsuami `731ece9` (`win32-fallback`), Go 1.26.1 and MinGW-w64's gcc 13.2.0
-(UCRT). cgo needs such a compiler and libmitsuami is MSVC's, but they never link:
-the DLL is loaded as the app runs and called by the C ABI both share.
+**Windows** needs MinGW-w64's gcc for cgo (it's run with 13.2.0), and libmitsuami is
+MSVC's, but they never link: the DLL is loaded as the app runs and called by the C ABI
+both share. What fails on Win32 are its own gaps (mitsuami's `docs/ARCHITECTURE.md`,
+"Known gaps"). They stay failing, as in mitsuami's tests, until they're filled:
 
-| Toolkit | Passed | Failed |
-|---|---|---|
-| WinUI | 31 | 0 |
-| Win32 | 29 | 2 |
-
-Two are counted as they passed since, run alone: `TestRequests` at `826aee8`, and
-`TestSurface` at `e287089` with libmitsuami `52fd5e3`. What fails on Win32 are its own gaps (mitsuami's
-`docs/ARCHITECTURE.md`, "Known gaps"). They stay failing, as in mitsuami's tests,
-until they're filled:
-
-- `TestTreeView`: Win32 has no tree yet.
+- `TestTreeView`, and `TestFlows`' tree: Win32 has no tree yet.
 - `TestPanics/native_view`: Win32 has no native views.
 
-**macOS** works. Run on 2026-12-26 by mitsuami-mac-agent: `826aee8` with
-libmitsuami `7f77f71`, Go 1.27.5 on arm64 and Xcode's command line tools. 30
-passed and none failed; `TestSurface` passed since, at `4586f51`. AppKit needs the
-process's main thread: `Run` has it by the `init` that locks it, and in tests
-`mitsuamitest.Main` keeps the main goroutine there and runs each test's app on it.
+**macOS:** AppKit needs the process's main thread. `Run` has it by the `init` that locks
+it, and in tests `mitsuamitest.Main` keeps the main goroutine there and runs each test's
+app on it.
 
 **GPU surfaces** pass `TestSurface` on every toolkit. On WinUI one has no size
 until a few milliseconds after it's ready, which the test waits for. On Win32 one
@@ -184,7 +182,8 @@ On both, with libmitsuami built and `MITSUAMI_LIBRARY` its path, and
 `MIMI_EXTENSION_PATH` the folder of its extras plug-in:
 
 ```sh
-go vet ./... && go test -count=1 -p 1 -timeout 120s ./...
+go vet ./... ./examples/showcase
+go test -count=1 -p 1 -timeout 120s ./... ./examples/showcase
 ```
 
 ### 5.2 The showcase
@@ -211,22 +210,13 @@ library depends on nothing. wgpu is `oliverbestmann/webgpu`, wgpu-native linked 
 nothing is shipped beside it. `cogentcore/webgpu`, which it's a fork of, drops the status
 of a hidden surface's frame, and the frame is null then.
 
-The rendering has run on Wayland, on GTK and Kirigami, and at 60 frames a second at some
-2160 × 1200 on macOS, WinUI and Win32 (2026-12-27). Those three logs have one size each:
-no resize has been measured.
+It has drawn at 60 frames a second at some 2160 × 1200 on macOS, WinUI and Win32
+(2026-12-27), where the user looked at it too. No resize has been measured. Nobody has
+looked at what AppKit's platform options do.
 
-It passes on macOS, nothing skipped: run on 2026-12-27 by mitsuami-mac-agent, `9a74f99`
-with libmitsuami `355f029`. The user looked at the GPU page there. Nobody has looked at
-what AppKit's options do.
-
-On Windows, run on 2026-12-27 by mitsuami-windows-agent, `9a74f99` with libmitsuami
-`7988a1d`, nothing skipped: on WinUI all of its 6 tests and 101 subtests pass, and on
-Win32 all but `TestFlows`' tree, one of §5.1's gaps. The library's tests, at `611c689`
-with `355f029`, fail there on the others: `TestTreeView` and `TestPanics/native_view`.
-The showcase found two
-bugs of mitsuami's on WinUI, fixed since libmitsuami `7ec8914`: closing a window with a dialog
-open on it crashed (c-api `73f79723`), and a number input's `SpinButtonPlacementMode`
-was refused (`f712e4d2`).
+The showcase found two bugs of mitsuami's on WinUI, fixed since libmitsuami `7ec8914`:
+closing a window with a dialog open on it crashed (c-api `73f79723`), and a number input's
+`SpinButtonPlacementMode` was refused (`f712e4d2`).
 
 A platform option that's refused fails its page's test. That says nothing of a
 name Qt's objects haven't, which Qt takes as a new property, nor of AppKit's: one its
@@ -255,10 +245,8 @@ fail there on one. An app that's been tested on Win32 may still choose it. When
 `TestShipped` ships its own program with a real libmitsuami, moves the folder and runs
 it: the library and extras must come from there. On macOS it's a bundle signed ad hoc,
 which `codesign` checks. It needs `MITSUAMI_RELEASE`, a release or an install's folder.
-It passed on 2026-12-28 on GTK and Kirigami, with a release made from libmitsuami
-`bbdf479`, and before on WinUI and Win32 with `355f029`, installed by CMake (run by
-mitsuami-windows-agent, at `d966f98`), and on macOS, installed by `make` (run by
-mitsuami-mac-agent, at `44d22cc`). `TestPlatforms` checks every platform's layout on any
+It passes on every toolkit: on Linux with a release, and elsewhere with an install by
+CMake or `make`. `TestPlatforms` checks every platform's layout on any
 of them, with files that stand for the real ones. No app signed with a Developer ID or
 notarized has been tried.
 
