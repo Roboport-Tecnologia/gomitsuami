@@ -142,6 +142,8 @@ macOS one is mitsuami-mac-agent's, and Windows' mitsuami-windows-agent's.
 | Win32 | 52 | 3 | 0 |
 
 - The two that Linux skips need a GPU surface: they pass on a headless sway, on both.
+- On Linux it's the same with libmitsuami `7064ea4`, and Kirigami passes whole on the
+  sway too, 55 tests. GTK doesn't (§6).
 - On Linux everything passes with `-race` on GTK too, and the library's tests with
   `GOGC=1` and `GOEXPERIMENT=cgocheck2`.
 - What fails on Win32 are its gaps (§5.1). On Windows 12 subtests of `mitsuami-bundle`'s
@@ -252,7 +254,14 @@ notarized has been tried.
 
 ## 6. What the C API or the registry lacks
 
-Nothing now.
+In the C API and the registry, nothing now. Two bugs of the library's on GTK, on
+Wayland, reported on 2026-12-28 and in libmitsuami `7064ea4` and before:
+
+- A text area that follows its end (`SetFollowsEnd`) can end the process if it's
+  destroyed just after its text is laid out: its scroll to the end is queued, and GTK
+  asserts that the view is still there. The showcase's log hits it on a busy machine.
+- A window captured while the compositor resizes it isn't: "the widget is 1276×645, not
+  480×41". `TestDrawing` hits it on sway, which tiles a window as it opens.
 
 `mimiPressKeyROP` refused a menu bar's shortcut on WinUI and AppKit, so a test couldn't
 press one there: fixed in c-api `dd18b58c` (libmitsuami `355f029`).
