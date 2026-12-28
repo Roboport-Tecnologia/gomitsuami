@@ -42,8 +42,9 @@ proposal. Don't guess and don't patch around it. List it in
   registry's facts, never from names. How it's called is the vocabulary in
   `api.go`.
 - After any change run `tests/run.sh`, and again with `CHECKS=0
-  MITSUAMI_BACKEND=kirigami`. They can run at the same time. Never open windows
-  on the desktop.
+  MITSUAMI_BACKEND=kirigami`. They can run at the same time. With a new libmitsuami
+  also run everything on Wayland, on both toolkits (`tests/run-wayland.sh`). Never open
+  windows on the desktop.
 - Nothing unwinds into C: the app's code runs in `guarded` or `followed`. A new
   kind of callback gets a case in `TestPanics`.
 - What C keeps is a `mimi.UserData`, never a Go pointer, and is let go where the

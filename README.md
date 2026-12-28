@@ -149,9 +149,10 @@ Then, here:
 
 ```sh
 export MITSUAMI_LIBRARY=/path/to/libmitsuami/target/release/libmitsuami.so
-tests/run.sh                                    # the checks, and the tests on GTK
-CHECKS=0 MITSUAMI_BACKEND=kirigami tests/run.sh # the tests on Kirigami
-tests/run-wayland.sh                            # GPU surfaces, on a headless sway
+tests/run.sh                                        # the checks, and the tests on GTK
+CHECKS=0 MITSUAMI_BACKEND=kirigami tests/run.sh     # the tests on Kirigami
+tests/run-wayland.sh                                # GPU surfaces, on a headless sway
+tests/run-wayland.sh -p 1 ./... ./examples/showcase # everything, on Wayland
 ```
 
 They open nothing on the desktop. The checks are `scripts/lint.sh`, which formats and

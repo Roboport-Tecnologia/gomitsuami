@@ -5,6 +5,9 @@
 #   MITSUAMI_LIBRARY=/path/to/libmitsuami.so tests/run-wayland.sh [go test's arguments]
 #
 # Without arguments, the GPU surface tests, the showcase's rendering one too.
+# Everything runs on it too, and finds what Broadway doesn't:
+#
+#   tests/run-wayland.sh -p 1 ./... ./examples/showcase
 set -e
 cd "$(dirname "$0")/.."
 if [ -n "$MITSUAMI_LIBRARY" ] && [ -z "$MIMI_EXTENSION_PATH" ]; then
