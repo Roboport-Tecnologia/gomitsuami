@@ -2,6 +2,7 @@ package generator
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/Roboport-Tecnologia/gomitsuami/internal/registry"
@@ -195,7 +196,15 @@ func (a *api) writeSetter(o *writer, t string, c *registry.Command) {
 	o.p("\tbridge.Check(mimi.%s(n.Handle(), c.String(value)), %q)\n}\n", a.raw.names[c.Name], c.Name)
 }
 
+// What a C comment says of its pointers, which Go's strings aren't.
+var (
+	orNull  = regexp.MustCompile(`; NULL: [^.;]*`)
+	pointer = regexp.MustCompile("(?:^|\\n+)`\\w+` is (?:null (?:\\([^)]*\\) )?or )?a NUL-terminated string\\.")
+)
+
 // extDocs is docs from a package beside mitsuami.
 func (a *api) extDocs(text string) string {
+	text = pointer.ReplaceAllString(orNull.ReplaceAllString(text, ""), "")
+	text = strings.ReplaceAll(text, "NULL or empty", "empty")
 	return strings.ReplaceAll(strings.ReplaceAll(a.docs(text), "[", "[mitsuami."), "[mitsuami.mimi.", "[mimi.")
 }

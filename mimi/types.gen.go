@@ -3605,9 +3605,9 @@ type TextAreaCreateInfoROP struct {
 	UserData uintptr
 	// Given back in the text area's events: `TEXT_CHANGED` as the user types.
 	AreaUserData uintptr
-	// What shows while it's empty.
+	// What shows while it's empty; NULL: nothing.
 	Placeholder *byte
-	// Its text to start with.
+	// Its text to start with; NULL: none.
 	Value *byte
 }
 
@@ -3617,14 +3617,17 @@ type FieldWithErrorCreateInfoROP struct {
 	Type StructureType
 	Next unsafe.Pointer
 	// Reserved: 0.
-	Flags  FieldWithErrorCreateFlagsROP
+	Flags FieldWithErrorCreateFlagsROP
+	// The node the column is appended to as it's made; `MIMI_NULL_HANDLE`: in no
+	// tree yet.
 	Parent Node
 	// Given back in the column's events.
 	UserData uintptr
 	// What goes in the column: the field, or a row with it. It moves there from
 	// wherever it was.
 	Content Node
-	// The text field the error marks: `content` itself, or a node in it.
+	// The field the error marks, a text input, a password input or a text area:
+	// `content` itself, or a node in it.
 	Field Node
 }
 

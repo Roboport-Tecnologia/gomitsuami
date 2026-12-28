@@ -1510,7 +1510,7 @@ func CreateTextAreaROP(instance Instance, createInfo *TextAreaCreateInfoROP, col
 // Sets a text area's text, which the user then edits: the hint shows while it's
 // empty. `column` is the one [CreateTextAreaROP] made.
 //
-// `value` is a NUL-terminated string.
+// `value` is null (no text) or a NUL-terminated string.
 func SetTextAreaValueROP(column Node, value *byte) Result {
 	return Result(C.go_mimiSetTextAreaValueROP(C.uintptr_t(column), (*C.uint8_t)(unsafe.Pointer(value))))
 }
@@ -1518,7 +1518,7 @@ func SetTextAreaValueROP(column Node, value *byte) Result {
 // Sets a text area's placeholder, which the area holds on every toolkit, as its
 // [TextPropertyPlaceholder], whether its own shows it or the hint over it does.
 //
-// `placeholder` is a NUL-terminated string.
+// `placeholder` is null (none) or a NUL-terminated string.
 func SetTextAreaPlaceholderROP(column Node, placeholder *byte) Result {
 	return Result(C.go_mimiSetTextAreaPlaceholderROP(C.uintptr_t(column), (*C.uint8_t)(unsafe.Pointer(placeholder))))
 }

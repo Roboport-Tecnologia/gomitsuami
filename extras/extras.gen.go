@@ -56,8 +56,6 @@ func (n *TextArea) Value() string {
 
 // SetValue: Sets a text area's text, which the user then edits: the hint shows
 // while it's empty. `column` is the one [mimi.CreateTextAreaROP] made.
-//
-// `value` is a NUL-terminated string.
 func (n *TextArea) SetValue(value string) {
 	var c mimi.Arena
 	defer c.Free()
@@ -77,8 +75,6 @@ func (n *TextArea) Placeholder() string {
 // SetPlaceholder: Sets a text area's placeholder, which the area holds on every
 // toolkit, as its [mimi.TextPropertyPlaceholder], whether its own shows it or
 // the hint over it does.
-//
-// `placeholder` is a NUL-terminated string.
 func (n *TextArea) SetPlaceholder(value string) {
 	var c mimi.Arena
 	defer c.Free()
@@ -97,7 +93,8 @@ type FieldWithError struct {
 // content: What goes in the column: the field, or a row with it. It moves there
 // from wherever it was.
 //
-// field: The text field the error marks: `content` itself, or a node in it.
+// field: The field the error marks, a text input, a password input or a text
+// area: `content` itself, or a node in it.
 func NewFieldWithError(content mitsuami.Node, field mitsuami.Node) *FieldWithError {
 	instance := mitsuami.Instance()
 	var c mimi.Arena
@@ -125,10 +122,7 @@ func (n *FieldWithError) Error() string {
 }
 
 // SetError: Sets what's wrong with the field: shown under it, and marked on it,
-// where it reads back as the field's [mimi.TextPropertyError]; NULL or empty:
-// nothing.
-//
-// `error` is null or a NUL-terminated string.
+// where it reads back as the field's [mimi.TextPropertyError]; empty: nothing.
 func (n *FieldWithError) SetError(value string) {
 	var c mimi.Arena
 	defer c.Free()

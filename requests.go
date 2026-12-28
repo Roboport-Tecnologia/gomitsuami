@@ -254,7 +254,7 @@ func ShowAlert(alert Alert) *Request[int] {
 // FileFilter is a kind of file a dialog offers.
 type FileFilter struct {
 	Name       string
-	Extensions []string // Without the dot.
+	Extensions []string // Without the dot. None: every file.
 }
 
 func filtersC(c *mimi.Arena, filters []FileFilter) *mimi.FileFilter {
@@ -282,7 +282,7 @@ func dialogPaths(answer unsafe.Pointer, outcome RequestOutcome) ([]string, error
 // OpenDialog is what [OpenFiles] asks for.
 type OpenDialog struct {
 	Title       string
-	Filters     []FileFilter
+	Filters     []FileFilter // The user picks one: the first, to start with.
 	StartFolder string
 	Flags       OpenFileDialogFlags // Several files, or folders.
 	Window      *Window             // The window it's for; nil: the focused one.
@@ -307,8 +307,8 @@ func OpenFiles(dialog OpenDialog) *Request[[]string] {
 // SaveDialog is what [SaveFile] asks for.
 type SaveDialog struct {
 	Title       string
-	Name        string // The name it suggests.
-	Filters     []FileFilter
+	Name        string       // The name it suggests.
+	Filters     []FileFilter // The kinds to save as: the first, to start with.
 	StartFolder string
 	Window      *Window // The window it's for; nil: the focused one.
 }

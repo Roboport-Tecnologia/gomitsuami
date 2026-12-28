@@ -21,6 +21,13 @@
 //		}
 //	}
 //
+// # libmitsuami
+//
+// An app is built without the library, and loads it as it runs: the file the
+// environment's MITSUAMI_LIBRARY names, else a copy shipped with the app, else the
+// system's. [Run] gives an error if there's none. The README says how to get it, and
+// cmd/mitsuami-bundle puts it with an app.
+//
 // # The app's goroutine
 //
 // [Run] gives the main goroutine to the platform's loop, and every handler is
@@ -51,4 +58,7 @@
 //		*mitsuami.Container
 //		Field *mitsuami.TextInput
 //	}
+//
+// Package extras has mitsuami-extras' controls. [Check], [OnEvent], [Ask] and [Guard]
+// are for a control from another extension, on what cmd/mitsuami-gen writes.
 package mitsuami

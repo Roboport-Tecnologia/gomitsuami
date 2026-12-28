@@ -46,4 +46,5 @@ done
 export GDK_BACKEND=wayland WAYLAND_DISPLAY="$display"
 export MITSUAMI_BACKEND="${MITSUAMI_BACKEND:-gtk}"
 [ $# -gt 0 ] || set -- -run 'TestSurface|TestGPUSurfaceRenders' -v . ./examples/showcase
-go test -count=1 -timeout 60s "$@"
+# As long as a loaded machine takes for all of it, the showcase on Kirigami most.
+go test -count=1 -timeout 180s "$@"

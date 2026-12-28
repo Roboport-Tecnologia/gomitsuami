@@ -57,7 +57,7 @@ is a `cgo.Handle` to the Go function. Those without a userData (a plug-in's
 - **`Node` is an interface with one method, `Base`**, so a type of the app's that
   embeds a control is a node too. That's how a control is made of others.
 - **Setters, not options.** Go has no keyword arguments, and functional options
-  for some 90 properties would be a second name for each. `With` sets a node up
+  for some 80 properties would be a second name for each. `With` sets a node up
   in place. A node's layout, which takes several fields at once nearly always, has
   a struct too: `Lay(node, Layout{Gap: SpacingMd})`, whose zero fields are left as
   they are.
@@ -86,8 +86,8 @@ is a `cgo.Handle` to the Go function. Those without a userData (a plug-in's
   each time the menu is read. They're read again once a turn that had an event is
   over, and sent only if something changed: also after one no handler heard, as a
   menu may read what the user typed. Not at once, as what a handler destroyed is
-  gone before its `OnDestroyed` handlers take away a menu that reads it. Python's items take a value or a
-  function for each field: Go has no such union.
+  gone before its `OnDestroyed` handlers take away a menu that reads it. Python's
+  items take a value or a function for each field: Go has no such union.
 
 ### 3.1 Extensions that aren't libmitsuami's
 
@@ -109,8 +109,9 @@ and extras' generated controls would refuse most of them.
 
 `internal/meter` tests it with a plug-in in C, built by the test with cgo's compiler:
 structs by value both ways, arrays, a callback, events, a request and an error of its
-own. On Windows it's MinGW's plug-in, in MSVC's library. On 2026-12-26 bemtvi's editor (`MIMI_BTV_editor`) ran on Linux from a module
-apart, on GTK and Kirigami: its config, messages, Lua and exit.
+own. On Windows it's MinGW's plug-in, in MSVC's library. On 2026-12-26 bemtvi's editor
+(`MIMI_BTV_editor`) ran on Linux from a module apart, on GTK and Kirigami: its config,
+messages, Lua and exit.
 
 ## 4. Goroutines
 
@@ -142,7 +143,7 @@ macOS one is mitsuami-mac-agent's, and Windows' mitsuami-windows-agent's.
 | Win32 | 52 | 3 | 0 |
 
 - The two that Linux skips need a GPU surface, and pass on Wayland.
-- On Linux it's the same with libmitsuami `677523e`. Whole on Wayland too (a headless
+- On Linux it's the same with libmitsuami `2d8e719`. Whole on Wayland too (a headless
   sway), both toolkits pass all 55.
 - On Linux everything passes with `-race` on GTK too, and the library's tests with
   `GOGC=1` and `GOEXPERIMENT=cgocheck2`.
@@ -180,8 +181,9 @@ that was a window's whole content never heard its size, a bug of mitsuami's that
 the test found (fixed in c-api `ce61b083`). The test only acquires a surface.
 The showcase renders on one (§5.2).
 
-On both, with libmitsuami built and `MITSUAMI_LIBRARY` its path, and
-`MIMI_EXTENSION_PATH` the folder of its extras plug-in:
+To test on either, set `MITSUAMI_LIBRARY` to the library. One that's installed finds
+extras itself. For one in Cargo's folder, `MIMI_EXTENSION_PATH` names the folder of the
+plug-in:
 
 ```sh
 go vet ./... ./examples/showcase
@@ -213,8 +215,9 @@ nothing is shipped beside it. `cogentcore/webgpu`, which it's a fork of, drops t
 of a hidden surface's frame, and the frame is null then.
 
 It has drawn at 60 frames a second at some 2160 × 1200 on macOS, WinUI and Win32
-(2026-12-27), where the user looked at it too. No resize has been measured. Nobody has
-looked at what AppKit's platform options do.
+(2026-12-27), where the user looked at it too, and at the whole showcase by hand on WinUI
+(2026-12-28). No resize has been measured. Nobody has looked at what AppKit's platform
+options do.
 
 The showcase found two bugs of mitsuami's on WinUI, fixed since libmitsuami `7ec8914`:
 closing a window with a dialog open on it crashed (c-api `73f79723`), and a number input's
@@ -229,8 +232,8 @@ options: Windows' are WinUI's.
 
 `cmd/mitsuami-bundle` puts a libmitsuami release where `mimi.Load` looks: Go has no
 step of an install or a build that could. It's a command, not files in the module:
-everyone would download every platform's library. It reads `.tar.xz` by the `xz` program, as Go's library can't and the module has
-no dependencies. An archive can't write outside its folder nor have a file from
+everyone would download every platform's library. It reads `.tar.xz` by the `xz` program,
+as Go's library can't and the module has no dependencies. An archive can't write outside its folder nor have a file from
 outside it shipped.
 
 One command does every platform, as an install differs only in names and folders. It
@@ -248,9 +251,9 @@ fail there on one. An app that's been tested on Win32 may still choose it. When
 it: the library and extras must come from there. On macOS it's a bundle signed ad hoc,
 which `codesign` checks. It needs `MITSUAMI_RELEASE`, a release or an install's folder.
 It passes on every toolkit: on Linux with a release, and elsewhere with an install by
-CMake or `make`. `TestPlatforms` checks every platform's layout on any
-of them, with files that stand for the real ones. No app signed with a Developer ID or
-notarized has been tried.
+CMake or `make`. `TestPlatforms` checks every platform's layout on any of them, with
+files that stand for the real ones. No app signed with a Developer ID or notarized has
+been tried.
 
 ## 6. What the C API or the registry lacks
 

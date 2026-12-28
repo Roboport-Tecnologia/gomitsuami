@@ -13,8 +13,8 @@
 // from the app's module.
 //
 // The app's own type for the extension's control goes on top of it, by what package
-// mitsuami opens: Adopt, Check, NodeBase.OnEvent, OnEvent, Ask and Guard. This module's internal/meter
-// is a small one, whole.
+// mitsuami opens: Adopt, Check, NodeBase.OnEvent, OnEvent, Ask and Guard. This module's
+// internal/meter is a small one, whole.
 package main
 
 import (
