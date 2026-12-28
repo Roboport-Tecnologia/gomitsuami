@@ -133,7 +133,7 @@ apart, on GTK and Kirigami: its config, messages, Lua and exit.
 `mitsuamitest` gives each test's app the main goroutine and the test its own, so
 `t.Fatal` never unwinds a callback. Finding waits, so there are no sleeps.
 
-Run on 2026-12-26 on Linux, with libmitsuami `355f029`: everything on GTK
+Run on 2026-12-28 on Linux, with libmitsuami `bbdf479`: everything on GTK
 (Broadway) and Kirigami (offscreen); on GTK also with `-race`, and with `GOGC=1`
 and `GOEXPERIMENT=cgocheck2`; the GPU surface test on a headless sway, on both.
 
@@ -255,8 +255,8 @@ fail there on one. An app that's been tested on Win32 may still choose it. When
 `TestShipped` ships its own program with a real libmitsuami, moves the folder and runs
 it: the library and extras must come from there. On macOS it's a bundle signed ad hoc,
 which `codesign` checks. It needs `MITSUAMI_RELEASE`, a release or an install's folder.
-It passed on 2026-12-26 on GTK and Kirigami, with a release made from libmitsuami
-`355f029`, and on WinUI and Win32 with the same, installed by CMake (run by
+It passed on 2026-12-28 on GTK and Kirigami, with a release made from libmitsuami
+`bbdf479`, and before on WinUI and Win32 with `355f029`, installed by CMake (run by
 mitsuami-windows-agent, at `d966f98`), and on macOS, installed by `make` (run by
 mitsuami-mac-agent, at `44d22cc`). `TestPlatforms` checks every platform's layout on any
 of them, with files that stand for the real ones. No app signed with a Developer ID or
