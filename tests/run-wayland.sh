@@ -43,8 +43,15 @@ done
     echo "headless sway didn't start" >&2
     exit 1
 }
-export GDK_BACKEND=wayland WAYLAND_DISPLAY="$display"
-export MITSUAMI_BACKEND="${MITSUAMI_BACKEND:-gtk}"
+export WAYLAND_DISPLAY="$display" MITSUAMI_BACKEND="${MITSUAMI_BACKEND:-gtk}"
+# The other toolkit can't start, as in tests/display.sh.
+if [ "$MITSUAMI_BACKEND" = kirigami ]; then
+    # (In a GNOME session Qt would load its GTK theme, which ends the process as it has no
+    # display. The session here is sway's.)
+    export QT_QPA_PLATFORM=wayland GDK_BACKEND=broadway BROADWAY_DISPLAY=:99 XDG_CURRENT_DESKTOP=sway
+else
+    export GDK_BACKEND=wayland QT_QPA_PLATFORM=none
+fi
 [ $# -gt 0 ] || set -- -run 'TestSurface|TestGPUSurfaceRenders' -v . ./examples/showcase
 # As long as a loaded machine takes for all of it, the showcase on Kirigami most.
 go test -count=1 -timeout 180s "$@"

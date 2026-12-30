@@ -36,6 +36,11 @@ if [ "$(uname -s)" = Linux ]; then
     # The library has both toolkits and would choose Kirigami in a KDE
     # session: GTK, on this display, unless the run asks for another.
     export MITSUAMI_BACKEND="${MITSUAMI_BACKEND:-gtk}"
-    export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-offscreen}"
+    # And the other can't start: a test that ran on the wrong one would pass.
+    if [ "$MITSUAMI_BACKEND" = kirigami ]; then
+        export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-offscreen}" BROADWAY_DISPLAY=:99
+    else
+        export QT_QPA_PLATFORM=none
+    fi
     unset DISPLAY WAYLAND_DISPLAY
 fi

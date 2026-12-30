@@ -259,7 +259,7 @@ func TestFlows(t *testing.T) {
 
 // It renders on a compositor: tests/run-wayland.sh.
 func TestGPUSurfaceRenders(t *testing.T) {
-	if runtime.GOOS == "linux" && os.Getenv("GDK_BACKEND") != "wayland" {
+	if runtime.GOOS == "linux" && os.Getenv("WAYLAND_DISPLAY") == "" {
 		t.Skip("it needs a compositor: tests/run-wayland.sh")
 	}
 	var w *world

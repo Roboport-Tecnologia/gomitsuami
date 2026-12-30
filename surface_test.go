@@ -12,7 +12,7 @@ import (
 // On Linux it needs a compositor, as Broadway has no GPU surfaces:
 // tests/run-wayland.sh runs it on one.
 func TestSurface(t *testing.T) {
-	if runtime.GOOS == "linux" && os.Getenv("GDK_BACKEND") != "wayland" {
+	if runtime.GOOS == "linux" && os.Getenv("WAYLAND_DISPLAY") == "" {
 		t.Skip("it needs a compositor: tests/run-wayland.sh")
 	}
 	var surface *mi.NativeSurface

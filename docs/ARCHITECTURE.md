@@ -143,9 +143,10 @@ macOS one is mitsuami-mac-agent's, and Windows' mitsuami-windows-agent's.
 | Win32 | 52 | 3 | 0 |
 
 - The two that Linux skips need a GPU surface, and pass on Wayland.
-- On Linux it's the same with libmitsuami `2d8e719`. Whole on Wayland too (a headless
-  sway), both toolkits pass all 55.
-- On Linux everything passes with `-race` on GTK too, and the library's tests with
+- On Linux it's the same with libmitsuami `a8bb825` (2026-12-29). Whole on Wayland too (a
+  headless sway), both toolkits pass all 55.
+- In each of Linux's runs the other toolkit can't start, so a test on the wrong one fails.
+- On Linux everything passes with `-race` too, on both, and the library's tests with
   `GOGC=1` and `GOEXPERIMENT=cgocheck2`.
 - What fails on Win32 are its gaps (§5.1). On Windows 12 subtests of `mitsuami-bundle`'s
   skip: the Linux release they make has links, which Windows lets few users make.
